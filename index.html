@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#07060c">
+<title>Cookus Pokus S · V6.0 · tranche jouable</title>
+<style>
+@font-face{font-family:"Press Start 2P";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/PressStart2P.woff2") format("woff2")}
+:root{--bg:#07060c;--ink:#f4ead0;--dim:#8b86a0;--red:#ff3b1f;--grn:#4cd04c;--gold:#ffcf30;--f:"Press Start 2P",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:10px/1.9 var(--f);overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none}
+#stage{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#17102b 0%,#000 78%)}
+#game{display:block;background:#07060c;image-rendering:crisp-edges;image-rendering:pixelated;box-shadow:0 0 0 2px #1d1534,0 0 40px #000}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,#0009 100%);z-index:5}
+.d{color:var(--dim)} .gd{color:var(--gold)}
+h1{font:inherit;font-size:clamp(14px,3.4vmin,26px);margin:0;letter-spacing:1px}
+p{margin:0}
+
+/* couches par-dessus le jeu */
+.ov{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:#000c;text-align:center;font-size:clamp(8px,1.7vmin,12px);touch-action:pan-y;overflow:auto}
+.ov.on{display:flex}
+#panel{z-index:40;background:#000d}
+.btn{font:inherit;color:var(--ink);background:#1b1430;border:2px solid var(--ink);padding:10px 16px;cursor:pointer;touch-action:manipulation}
+.btn:hover,.btn:focus-visible{background:#2a2048;outline:2px solid var(--gold);outline-offset:2px}
+.btn.gdb{border-color:var(--gold);color:var(--gold)}
+.row2{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.legend{border-collapse:collapse;text-align:left}
+.legend td{padding:3px 10px;vertical-align:top}
+.legend td:first-child{color:var(--gold);white-space:nowrap}
+
+/* panneau de réglages */
+.box{width:min(640px,96vw);max-height:94vh;overflow:auto;background:#0d0a1a;border:2px solid var(--ink);padding:14px 16px;display:flex;flex-direction:column;gap:10px;text-align:left;touch-action:pan-y}
+.box h2{font:inherit;font-size:1.15em;margin:0;color:var(--gold)}
+.row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.4fr) 9.5em;gap:10px;align-items:center}
+.row label{line-height:1.5}
+.row input[type=range]{width:100%;accent-color:var(--gold);touch-action:pan-y}
+.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}
+.row output{color:var(--gold);text-align:right;white-space:nowrap}
+#copybox{width:100%;height:4.5em;font:inherit;font-size:.9em;background:#000;color:var(--ink);border:1px solid var(--dim);-webkit-user-select:text;user-select:text}
+
+/* boutons fixes */
+.fb{position:fixed;z-index:35;top:max(8px,env(safe-area-inset-top));font:inherit;font-size:8px;color:var(--ink);background:#0d0a1acc;border:2px solid var(--dim);padding:8px 9px;cursor:pointer;touch-action:manipulation}
+#gear{right:max(8px,env(safe-area-inset-right))}
+#pauseBtn{right:calc(max(8px,env(safe-area-inset-right)) + 92px)}
+.fb:hover,.fb:focus-visible{border-color:var(--gold);color:var(--gold);outline:none}
+
+/* commandes tactiles */
+#touch{position:fixed;inset:0;z-index:10;display:none;pointer-events:none}
+html.touch #touch{display:block}
+#zone{position:absolute;left:0;top:0;width:55%;height:100%;pointer-events:auto;touch-action:none}
+#stickBase,#stickThumb{position:fixed;border-radius:50%;display:none;pointer-events:none}
+#stickBase{width:88px;height:88px;margin:-44px 0 0 -44px;border:2px solid #f4ead066;background:#f4ead014}
+#stickThumb{width:38px;height:38px;margin:-19px 0 0 -19px;background:#ffcf30aa;border:2px solid #ffcf30}
+#btnDash{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;pointer-events:auto;touch-action:none;font:inherit;font-size:10px;color:var(--gold);background:#ffcf3022;border:3px solid var(--gold)}
+#btnDash:active,#btnDash.on{background:#ffcf3066}
+#rotate{display:none;position:fixed;top:max(52px,calc(env(safe-area-inset-top) + 44px));left:0;right:0;text-align:center;z-index:50;font-size:8px;color:var(--gold);padding:0 24px;pointer-events:none}
+@media (orientation:portrait) and (pointer:coarse){#rotate{display:block}}
+@media (orientation:portrait){html.touch #rotate{display:block}}
+</style>
+</head>
+<body data-scene="start">
+<div id="stage"><canvas id="game" width="384" height="216" role="img" aria-label="Salle d'essai vue du dessus : Marc esquive les motifs du Refus"></canvas></div>
+<div id="vig"></div>
+
+<div id="touch">
+  <div id="zone"></div>
+  <div id="stickBase"></div><div id="stickThumb"></div>
+  <button id="btnDash" type="button" aria-label="Dash">DASH</button>
+</div>
+<div id="rotate">TOURNE TON TÉLÉPHONE À L'HORIZONTALE</div>
+<button class="fb" id="pauseBtn" type="button">PAUSE</button>
+<button class="fb" id="gear" type="button">RÉGLAGES</button>
+
+<div id="ovStart" class="ov on" role="dialog" aria-label="Début">
+  <h1>COOKUS POKUS S</h1>
+  <p class="gd">V6.0 · TRANCHE JOUABLE · ÉTAPES 1-2</p>
+  <p>ESQUIVE LES MOTIFS DU REFUS.</p>
+  <table class="legend">
+    <tr><td>DÉPLACER</td><td>WASD · ZQSD · FLÈCHES · STICK</td></tr>
+    <tr><td>DASH</td><td>X · CLIC MOLETTE · B · BOUTON</td></tr>
+    <tr><td>PAUSE</td><td>P · ÉCHAP · START</td></tr>
+    <tr><td>RÉGLAGES</td><td>F2 · BOUTON</td></tr>
+    <tr><td>PLEIN ÉCRAN · SON</td><td>F · M</td></tr>
+  </table>
+  <button class="btn gdb" id="btnStart" type="button">▶ COMMENCER</button>
+  <p class="d">FORMES PROVISOIRES · BUILD <span id="build">@@BUILD@@</span></p>
+</div>
+
+<div id="ovPause" class="ov" role="dialog" aria-label="Pause">
+  <h1>PAUSE</h1>
+  <div class="row2"><button class="btn gdb" id="btnResume" type="button">▶ REPRENDRE</button><button class="btn" id="btnSet2" type="button">RÉGLAGES</button></div>
+</div>
+
+<div id="ovDead" class="ov" role="dialog" aria-label="Fin d'expédition">
+  <h1>■ GAME OVER</h1>
+  <p>Le Refus ne t'a pas frappé plus fort.</p>
+  <p>Il t'a juste empêché d'avancer.</p>
+  <p class="gd" id="deadStats"></p>
+  <p class="d">Sois fier de tes morts. Elles font aussi partie du pont.</p>
+  <button class="btn gdb" id="btnRestart" type="button">▶ RECOMMENCER</button>
+</div>
+
+<div id="panel" class="ov" role="dialog" aria-label="Réglages">
+  <div class="box">
+    <h2>RÉGLAGES · TEST</h2>
+    <p class="d">Les valeurs changent tout de suite et restent sur cet appareil.</p>
+    <div id="rows"></div>
+    <div class="row2"><button class="btn" id="btnReset" type="button">VALEURS D'ORIGINE</button><button class="btn" id="btnCopy" type="button">COPIER LES VALEURS</button><button class="btn gdb" id="btnClose" type="button">FERMER</button></div>
+    <p class="gd" id="copyMsg"></p>
+    <textarea id="copybox" hidden readonly aria-label="Valeurs à copier"></textarea>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
