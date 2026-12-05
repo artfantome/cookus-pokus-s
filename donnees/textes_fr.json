@@ -1,0 +1,121 @@
+{
+ "_note": "Textes du jeu (V6.0), mot pour mot comme dans src/main.js, src/render.js, src/ui.js et index.html. Les paroles du Hibou et du Refus sont celles de la V5.5. {0}, {1}... = valeurs à insérer. Ne rien inventer ici : ajouter un texte, c'est une décision d'auteur.",
+ "titre": "COOKUS POKUS S",
+ "sous_titre": "V6.0 · TRANCHE JOUABLE · ÉTAPES 1-5",
+ "debut": {
+  "texte": ["4 SALLES, PUIS LE REFUS.", "CHANTE LE NUMÉRO LE PLUS PROCHE DE LA CIBLE POUR L'APAISER."],
+  "aide": "FRAPPER FAIT MONTER LE REFUS : IL TIRE PLUS VITE ET PLUS FORT.",
+  "commandes": [
+   ["DÉPLACER", "WASD · ZQSD · FLÈCHES · STICK"],
+   ["FRAPPER", "C · K · ESPACE · CLIC GAUCHE · A"],
+   ["CHANTER", "V · G · MAJ · X DE LA MANETTE"],
+   ["CHOISIR LE CHANT", "1 À 5 · E / R · MOLETTE · LB / RB"],
+   ["DASH", "X · L · CLIC MOLETTE · B"],
+   ["PAUSE", "P · ÉCHAP · START"],
+   ["RÉGLAGES", "F2 · BOUTON"],
+   ["PLEIN ÉCRAN · SON", "F · M"]
+  ],
+  "sauvegarde": "ARCANES OUVERTS {0}/91",
+  "sauvegarde_record": "ARCANES OUVERTS {0}/91 · MEILLEURE EXPÉDITION : SALLE {1}/{2} · {3}",
+  "commencer": "▶ COMMENCER",
+  "pied": "FORMES PROVISOIRES · BUILD {0}"
+ },
+ "parole": { "nom": "LE HIBOU :", "suite": "▶ SUITE" },
+ "pause": { "titre": "PAUSE", "reprendre": "▶ REPRENDRE", "reglages": "RÉGLAGES" },
+ "mort": {
+  "titre": "■ GAME OVER",
+  "lignes": ["Le Refus ne t'a pas frappé plus fort.", "Il t'a juste empêché d'avancer."],
+  "pied": "Sois fier de tes morts. Elles font aussi partie du pont.",
+  "recommencer": "▶ RECOMMENCER"
+ },
+ "victoire": { "titre": "[OK] TRAVERSÉ", "recommencer": "▶ RECOMMENCER" },
+ "bilan": {
+  "tete_victoire": "LE REFUS APAISÉ · TEMPS {0}",
+  "tete_mort": "SALLE {0}/{1} · TEMPS {2}",
+  "record": " · NOUVEAU RECORD",
+  "detail": "APAISÉS {0} · DÉTRUITS {1} · FRAGMENTS {2} · CHANTS {3}",
+  "arcanes_ouverts": "ARCANES OUVERTS : {0}",
+  "aucun_nouveau": "AUCUN NOUVEL ARCANE",
+  "aucun": "AUCUN ARCANE OUVERT",
+  "tarot": "TAROT : {0}/91"
+ },
+ "reglages": {
+  "titre": "RÉGLAGES · TEST",
+  "info": "Les valeurs changent tout de suite et restent sur cet appareil.",
+  "origine": "VALEURS D'ORIGINE",
+  "copier": "COPIER LES VALEURS",
+  "copie": "COPIÉ.",
+  "effacer": "EFFACER LA SAUVEGARDE",
+  "effacer_confirme": "SÛR ? CLIQUE ENCORE",
+  "effacee": "SAUVEGARDE EFFACÉE",
+  "fermer": "FERMER",
+  "oui": "OUI",
+  "non": "NON",
+  "auto": "AUTO",
+  "lignes": [
+   ["#", "MARC"],
+   ["walk", "VITESSE DE MARCHE", "px/s"],
+   ["dashSpeed", "VITESSE DU DASH", "px/s"],
+   ["dashTime", "DURÉE DU DASH", "s"],
+   ["dashRecharge", "RECHARGE DU DASH", "s"],
+   ["dashInvuln", "INVULNÉRABLE PENDANT LE DASH", ""],
+   ["#", "FRAPPER ET CHANTER"],
+   ["strikeRate", "TIRS PAR SECONDE", "/s"],
+   ["strikeUp", "REFUS GAGNÉ PAR TIR TOUCHÉ", ""],
+   ["singTime", "DURÉE D'UN CHANT", "s"],
+   ["singSlow", "VITESSE PENDANT UN CHANT", "%"],
+   ["accordRange", "PORTÉE DE L'ACCORD (ARCANES)", ""],
+   ["#", "LE REFUS"],
+   ["pressure", "PRESSION DU REFUS", ""],
+   ["pattern", "MOTIF", ""],
+   ["phase", "DURÉE D'UN NIVEAU DE MONTÉE", "s"],
+   ["ramp", "MONTÉE PAR NIVEAU", "%"],
+   ["density", "DENSITÉ DES TIRS", "x"],
+   ["singHeat", "TIRS PENDANT UN CHANT", "x"],
+   ["startGauge", "JAUGE AU DÉPART", ""],
+   ["#", "AIDES ET AFFICHAGE"],
+   ["autoChant", "CHANT CHOISI PAR LE JEU", ""],
+   ["shake", "SECOUSSES ET FLASHS", ""],
+   ["hitstop", "ARRÊT SUR IMAGE (COUP REÇU)", "ms"]
+  ],
+  "cases_a_cocher": ["dashInvuln", "autoChant", "shake"],
+  "zero_veut_dire_auto": ["pressure", "pattern"]
+ },
+ "hud": {
+  "marc": "MARC",
+  "dash": "DASH",
+  "refus": "REFUS",
+  "haut_refus": "REFUS · PHASE {0}/{1}",
+  "haut_salle": "{0}/{1} · FRAG {2}",
+  "niveau_temps": "NIV {0} · {1}",
+  "cible": "ARC {0} · {1} HZ"
+ },
+ "motifs": ["CHUTE", "REMONTÉE", "BALAYAGE", "COURONNE", "MIXTE"],
+ "messages": {
+  "consigne_1": "CHANTE LE NUMÉRO LE PLUS PROCHE DE LA CIBLE",
+  "consigne_2": "LA BARRE VERTE MONTRE LE BON CHANT",
+  "frapper_boss_1": "Tu frappes. Le Refus ne recule pas.",
+  "frapper_boss_2": "Il s'épaissit.",
+  "frapper_ennemi": "FRAPPER FAIT MONTER LE REFUS",
+  "detruit": "DÉTRUIT : SON ARCANE RESTE FERMÉ",
+  "apaise": "APAISÉ · ARCANE {0} OUVERT{1}",
+  "salle_apaisee": "SALLE APAISÉE · +{0} PV · SORTIE EN HAUT",
+  "fuite_1": "Tu ne peux pas fuir un refus.",
+  "fuite_2": "REFUS +{0}",
+  "phase": "PHASE {0}/{1} · ARC {2} · {3} HZ",
+  "chant": "« {0} » · ARC {1}",
+  "son_coupe": "SON COUPÉ",
+  "son_active": "SON ACTIVÉ",
+  "annonce_salle": "SALLE {0} SUR {1}",
+  "pv_gagnes": "+{0} PV",
+  "sans_accord": "SANS ACCORD"
+ },
+ "paroles_refus": [
+  "■ BOSS ACTIF DÉTECTÉ\nNOM : LE REFUS\nATK : élevée\nATTRACTION : aucune\nARCANE 02 · BETH, la maison\nFRÉQUENCE : 711,67 Hz\n\nL'air froid touche une peau neuve, et la peau refuse.\nIl ne charge pas. Il ne parle pas. Il refuse.",
+  "Tu peux frapper. Tu peux fuir.\nMais tu es un chantonnier, et les chantonniers ont une autre option."
+ ],
+ "paroles_victoire": [
+  "Tu ne l'as pas battu.\nTu as chanté cinq souvenirs, et il a cessé de refuser.\nTu sors. Le monde existe.",
+  "Le Refus replie ses ailes. Il ne disparaît pas : il devient un passage.\n\nLOOT DE ZONE :\n— Arcane 02 : L'Air Froid sur la Peau Neuve"
+ ]
+}

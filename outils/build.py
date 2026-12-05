@@ -11,7 +11,10 @@ Règles des modules (le script s'arrête avec un message clair si l'une est enfr
   - exports de déclarations : export const / let / function / class   (pas d'export { }, pas de default)
   - deux modules ne déclarent jamais le même nom au premier niveau (tout finit dans une seule portée)
 
-Usage :  python3 outils/build.py [--out chemin.html] [--no-check]
+Textes d'arcanes : data/arcanes.js (public, six titres) est remplacé par data/arcanes.prive.js (les 91 textes, ignoré par git)
+quand ce dernier existe. `--public` l'ignore et vérifie qu'aucun texte privé ne s'est glissé dans le fichier produit.
+
+Usage :  python3 outils/build.py [--out chemin.html] [--public] [--no-check]
 """
 import argparse
 import base64
@@ -29,7 +32,10 @@ PAGE = ROOT / 'index.html'
 FONT = ROOT / 'assets' / 'fonts' / 'PressStart2P.woff2'
 MODULE_TAG = '<script type="module" src="./src/main.js"></script>'
 FONT_URL = 'url("assets/fonts/PressStart2P.woff2")'
-DEFAULT_OUT = ROOT / 'dist' / 'COOKUS-POKUS-S_V6-0_TRANCHE-E2.html'
+DEFAULT_OUT = ROOT / 'dist' / 'COOKUS-POKUS-S_V6-0_TRANCHE-E5.html'
+ARC_PUBLIC = (ROOT / 'data' / 'arcanes.js').resolve()
+ARC_PRIVATE = (ROOT / 'data' / 'arcanes.prive.js').resolve()
+SOURCE_OVERRIDE = {}      # module -> fichier réellement lu à sa place (rempli par main)
 
 IMPORT_RE = re.compile(r'^import\s*\{([^}]*)\}\s*from\s*[\'"]([^\'"]+)[\'"]\s*;?[ \t]*$', re.M)
 STRAY_IMPORT_RE = re.compile(r'^[ \t]*import\b(?!\s*\()', re.M)
@@ -50,8 +56,12 @@ def rel(p):
         return str(p)
 
 
+def read_src(path):
+    return SOURCE_OVERRIDE.get(path, path).read_text('utf-8')
+
+
 def exports_of(path):
-    return {m.group(2) for m in EXPORT_DECL_RE.finditer(path.read_text('utf-8'))}
+    return {m.group(2) for m in EXPORT_DECL_RE.finditer(read_src(path))}
 
 
 def collect(entry):
@@ -64,7 +74,7 @@ def collect(entry):
         if path in done:
             return
         stack.append(path)
-        src = path.read_text('utf-8')
+        src = read_src(path)
         if BAD_EXPORT_RE.search(src):
             fail(rel(path) + " : « export { } », « export default » et « export * » ne sont pas pris en charge")
         for m in IMPORT_RE.finditer(src):
@@ -94,7 +104,7 @@ def collect(entry):
 def bundle(order):
     owner, parts = {}, []
     for path in order:
-        src = path.read_text('utf-8')
+        src = read_src(path)
         for name in TOP_DECL_RE.findall(src):
             if name in owner and owner[name] != path:
                 fail('« ' + name + ' » est déclaré dans ' + rel(owner[name]) + ' et dans ' + rel(path)
@@ -102,16 +112,31 @@ def bundle(order):
             owner[name] = path
         body = IMPORT_RE.sub('', src)
         body = EXPORT_DECL_RE.sub(lambda m: m.group(1) + m.group(2), body)
-        parts.append('// ── ' + rel(path) + ' ' + '─' * max(2, 60 - len(rel(path))) + '\n' + body.strip('\n') + '\n')
+        shown = rel(SOURCE_OVERRIDE.get(path, path))
+        parts.append('// ── ' + shown + ' ' + '─' * max(2, 60 - len(shown)) + '\n' + body.strip('\n') + '\n')
     js = "(() => {\n'use strict';\n" + '\n'.join(parts) + '})();\n'
     return js.replace('</script', '<\\/script')
+
+
+def leak_check(js):
+    """Version publique : aucun extrait d'un texte privé ne doit se retrouver dans le fichier produit."""
+    priv = ARC_PRIVATE.read_text('utf-8')
+    for m in re.finditer(r'x: "((?:[^"\\]|\\.)*)"', priv):
+        txt = m.group(1)
+        if len(txt) >= 60 and txt[:40] in js:
+            fail('un texte d\'arcane privé se trouve dans la version publique : « ' + txt[:40] + '… »')
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out', default=str(DEFAULT_OUT), help='fichier HTML à produire')
+    ap.add_argument('--public', action='store_true', help="version publique : n'embarque pas les textes d'arcanes privés")
     ap.add_argument('--no-check', action='store_true', help='ne pas vérifier la syntaxe avec Node')
     args = ap.parse_args()
+
+    private = (not args.public) and ARC_PRIVATE.is_file()
+    if private:
+        SOURCE_OVERRIDE[ARC_PUBLIC] = ARC_PRIVATE
 
     html = PAGE.read_text('utf-8')
     if MODULE_TAG not in html:
@@ -123,6 +148,8 @@ def main():
 
     order = collect(ENTRY)
     js = bundle(order)
+    if args.public and ARC_PRIVATE.is_file():
+        leak_check(js)
 
     font64 = base64.b64encode(FONT.read_bytes()).decode('ascii')
     out_html = html.replace(FONT_URL, 'url(data:font/woff2;base64,' + font64 + ')')
@@ -145,7 +172,7 @@ def main():
     out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(out_html, 'utf-8')
-    print('OK  %s  %.1f Ko  build %s  (%d modules)' % (out, out.stat().st_size / 1024, build_id, len(order)))
+    print('OK  %s  %.1f Ko  build %s  (%d modules, textes d\'arcanes : %s)' % (out, out.stat().st_size / 1024, build_id, len(order), 'PRIVÉS' if private else 'publics'))
     for p in order:
         print('    ' + rel(p))
 

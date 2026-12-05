@@ -1,0 +1,163 @@
+{
+ "constantes": {
+  "ARC_STEPS": 90,
+  "BODY_HALF": 4,
+  "BOSS_HALF": 9,
+  "BOSS_START": 100,
+  "CALM_PER_SONG": 0.25,
+  "EM_HALF": 7,
+  "EM_HP": 4,
+  "FLEE_UP": 10,
+  "FRAG_R": 8,
+  "H": 216,
+  "HIT": 2,
+  "HP_MAX": 20,
+  "HURT_HALF": 3,
+  "HZ1": 717.17,
+  "INVULN": 1.2,
+  "PHASES": 5,
+  "PHASE_ARC": [
+   2,
+   4,
+   47,
+   46,
+   78
+  ],
+  "PLAY_B": 192,
+  "REFUS_MAX": 100,
+  "ROOM_HEAL": 6,
+  "SHOT_HALF": 2,
+  "SHOT_SPEED": 260,
+  "SING_BUF": 0.2,
+  "SING_CD": 0.5,
+  "SING_GAIN": 5,
+  "SING_HEAL": 1,
+  "STEP": 0.016666666666666666,
+  "T": 8,
+  "W": 384
+ },
+ "defaults": {
+  "walk": 120,
+  "dashSpeed": 330,
+  "dashTime": 0.15,
+  "dashRecharge": 0.8,
+  "dashInvuln": 1,
+  "pressure": 0,
+  "pattern": 0,
+  "phase": 6,
+  "ramp": 5,
+  "singTime": 1.6,
+  "singSlow": 35,
+  "density": 2.5,
+  "singHeat": 1.5,
+  "accordRange": 4,
+  "strikeUp": 3,
+  "strikeRate": 4,
+  "autoChant": 0,
+  "startGauge": 50,
+  "shake": 1,
+  "hitstop": 50
+ },
+ "ranges": {
+  "walk": [
+   60,
+   240,
+   5
+  ],
+  "dashSpeed": [
+   150,
+   600,
+   10
+  ],
+  "dashTime": [
+   0.06,
+   0.3,
+   0.01
+  ],
+  "dashRecharge": [
+   0.2,
+   3,
+   0.05
+  ],
+  "dashInvuln": [
+   0,
+   1,
+   1
+  ],
+  "pressure": [
+   0,
+   100,
+   1
+  ],
+  "pattern": [
+   0,
+   5,
+   1
+  ],
+  "phase": [
+   2,
+   15,
+   1
+  ],
+  "ramp": [
+   0,
+   15,
+   1
+  ],
+  "singTime": [
+   0.4,
+   3,
+   0.1
+  ],
+  "singSlow": [
+   0,
+   100,
+   5
+  ],
+  "singHeat": [
+   1,
+   3,
+   0.1
+  ],
+  "density": [
+   0.5,
+   4,
+   0.1
+  ],
+  "accordRange": [
+   1,
+   12,
+   1
+  ],
+  "strikeUp": [
+   0,
+   10,
+   1
+  ],
+  "strikeRate": [
+   1,
+   10,
+   1
+  ],
+  "autoChant": [
+   0,
+   1,
+   1
+  ],
+  "startGauge": [
+   0,
+   100,
+   5
+  ],
+  "shake": [
+   0,
+   1,
+   1
+  ],
+  "hitstop": [
+   0,
+   120,
+   10
+  ]
+ }
+}

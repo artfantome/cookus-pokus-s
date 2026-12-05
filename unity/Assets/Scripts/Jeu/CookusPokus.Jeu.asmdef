@@ -1,0 +1,10 @@
+{
+  "name": "CookusPokus.Jeu",
+  "rootNamespace": "CookusPokus.Jeu",
+  "references": ["CookusPokus.Sim", "Unity.InputSystem"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

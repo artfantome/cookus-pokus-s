@@ -13,13 +13,17 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:10px/1.9 va
 #stage{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#17102b 0%,#000 78%)}
 #game{display:block;background:#07060c;image-rendering:crisp-edges;image-rendering:pixelated;box-shadow:0 0 0 2px #1d1534,0 0 40px #000}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,#0009 100%);z-index:5}
-.d{color:var(--dim)} .gd{color:var(--gold)}
+.d{color:var(--dim)} .gd{color:var(--gold)} .pl{white-space:pre-line}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 h1{font:inherit;font-size:clamp(14px,3.4vmin,26px);margin:0;letter-spacing:1px}
 p{margin:0}
 
 /* couches par-dessus le jeu */
-.ov{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:#000c;text-align:center;font-size:clamp(8px,1.7vmin,12px);touch-action:pan-y;overflow:auto}
+.ov{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding:16px;background:#000c;text-align:center;font-size:clamp(8px,1.7vmin,12px);touch-action:pan-y;overflow:auto}
 .ov.on{display:flex}
+/* centrage qui ne coupe jamais le haut : les marges automatiques se partagent la place libre, et valent 0 quand le contenu déborde (on défile alors) */
+.ov:not(.say)>:first-child{margin-top:auto}
+.ov:not(.say)>:last-child{margin-bottom:auto}
 #panel{z-index:40;background:#000d}
 .btn{font:inherit;color:var(--ink);background:#1b1430;border:2px solid var(--ink);padding:10px 16px;cursor:pointer;touch-action:manipulation}
 .btn:hover,.btn:focus-visible{background:#2a2048;outline:2px solid var(--gold);outline-offset:2px}
@@ -28,10 +32,20 @@ p{margin:0}
 .legend{border-collapse:collapse;text-align:left}
 .legend td{padding:3px 10px;vertical-align:top}
 .legend td:first-child{color:var(--gold);white-space:nowrap}
+html.touch .legend{display:none}                        /* sur écran tactile les boutons portent leur nom : la liste des touches ne sert à rien */
+@media (max-height:480px){.ov{gap:8px;padding:8px 16px}.btn{padding:7px 12px}.box{padding:10px 12px;gap:8px}}
+
+/* le Hibou parle : boîte en bas, le jeu reste visible derrière */
+.ov.say{justify-content:flex-end;background:#0007;z-index:32;cursor:pointer}
+.saybox{width:min(780px,96vw);background:#0d0a1a;border:2px solid var(--ink);padding:14px 16px;margin-bottom:max(6px,env(safe-area-inset-bottom));text-align:left;display:flex;flex-direction:column;gap:10px;cursor:default}
+#sayText{white-space:pre-wrap;line-height:1.9;min-height:11.4em}
+.saybox .btn{align-self:flex-end}
 
 /* panneau de réglages */
-.box{width:min(640px,96vw);max-height:94vh;overflow:auto;background:#0d0a1a;border:2px solid var(--ink);padding:14px 16px;display:flex;flex-direction:column;gap:10px;text-align:left;touch-action:pan-y}
+.box{width:min(680px,96vw);max-height:94vh;overflow:auto;background:#0d0a1a;border:2px solid var(--ink);padding:14px 16px;display:flex;flex-direction:column;gap:10px;text-align:left;touch-action:pan-y}
 .box h2{font:inherit;font-size:1.15em;margin:0;color:var(--gold)}
+.actions{position:sticky;bottom:-14px;z-index:2;background:#0d0a1a;border-top:1px solid #2a2140;padding:10px 0 6px;margin-bottom:-8px}
+.grp{font:inherit;font-size:1em;margin:10px 0 0;color:var(--dim);border-bottom:1px solid #2a2140;padding-bottom:4px}
 .row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.4fr) 9.5em;gap:10px;align-items:center}
 .row label{line-height:1.5}
 .row input[type=range]{width:100%;accent-color:var(--gold);touch-action:pan-y}
@@ -43,30 +57,44 @@ p{margin:0}
 .fb{position:fixed;z-index:35;top:max(8px,env(safe-area-inset-top));font:inherit;font-size:8px;color:var(--ink);background:#0d0a1acc;border:2px solid var(--dim);padding:8px 9px;cursor:pointer;touch-action:manipulation}
 #gear{right:max(8px,env(safe-area-inset-right))}
 #pauseBtn{right:calc(max(8px,env(safe-area-inset-right)) + 92px)}
+@media (max-height:480px){.fb{font-size:7px;padding:6px 7px}#pauseBtn{right:calc(max(8px,env(safe-area-inset-right)) + 80px)}}
 .fb:hover,.fb:focus-visible{border-color:var(--gold);color:var(--gold);outline:none}
 
-/* commandes tactiles */
-#touch{position:fixed;inset:0;z-index:10;display:none;pointer-events:none}
+/* commandes tactiles : stick flottant à gauche ; à droite DASH, FRAPPER, CHANTER et CHANT ▶ en grappe.
+   La grappe est relevée de la hauteur du HUD (11,5 vh) pour ne pas cacher la jauge du Refus. */
+#touch{--e:max(14px,env(safe-area-inset-right));--b:var(--hudb,calc(max(14px,env(safe-area-inset-bottom)) + 11.5vh));position:fixed;inset:0;z-index:10;display:none;pointer-events:none}
 html.touch #touch{display:block}
 #zone{position:absolute;left:0;top:0;width:55%;height:100%;pointer-events:auto;touch-action:none}
 #stickBase,#stickThumb{position:fixed;border-radius:50%;display:none;pointer-events:none}
 #stickBase{width:88px;height:88px;margin:-44px 0 0 -44px;border:2px solid #f4ead066;background:#f4ead014}
 #stickThumb{width:38px;height:38px;margin:-19px 0 0 -19px;background:#ffcf30aa;border:2px solid #ffcf30}
-#btnDash{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;pointer-events:auto;touch-action:none;font:inherit;font-size:10px;color:var(--gold);background:#ffcf3022;border:3px solid var(--gold)}
-#btnDash:active,#btnDash.on{background:#ffcf3066}
+.tb{position:absolute;border-radius:50%;pointer-events:auto;touch-action:none;font:inherit;font-size:9px;line-height:1.3;padding:0;width:84px;height:84px;color:var(--gold);background:#ffcf3022;border:3px solid var(--gold)}
+.tb.on,.tb:active{background:#ffcf3066}
+#btnDash{right:var(--e);bottom:var(--b)}
+#btnStrike{right:calc(var(--e) + 94px);bottom:var(--b);color:#ff7a5a;border-color:#ff7a5a;background:#ff3b1f22}
+#btnStrike.on,#btnStrike:active{background:#ff3b1f66}
+#btnSing{right:var(--e);bottom:calc(var(--b) + 94px);color:#9fe8ff;border-color:#9fe8ff;background:#9fe8ff22}
+#btnSing.on,#btnSing:active{background:#9fe8ff66}
+#btnNext{right:calc(var(--e) + 107px);bottom:calc(var(--b) + 98px);width:58px;height:58px;font-size:7px;color:var(--ink);border-color:var(--ink);background:#f4ead022}
+#btnNext.on,#btnNext:active{background:#f4ead066}
+@media (max-height:480px){.tb{width:68px;height:68px;font-size:8px}#btnStrike{right:calc(var(--e) + 78px)}#btnSing{bottom:calc(var(--b) + 78px)}#btnNext{right:calc(var(--e) + 88px);bottom:calc(var(--b) + 80px);width:50px;height:50px}}
 #rotate{display:none;position:fixed;top:max(52px,calc(env(safe-area-inset-top) + 44px));left:0;right:0;text-align:center;z-index:50;font-size:8px;color:var(--gold);padding:0 24px;pointer-events:none}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:block}}
 @media (orientation:portrait){html.touch #rotate{display:block}}
 </style>
 </head>
 <body data-scene="start">
-<div id="stage"><canvas id="game" width="384" height="216" role="img" aria-label="Salle d'essai vue du dessus : Marc esquive les motifs du Refus"></canvas></div>
+<div id="stage"><canvas id="game" width="384" height="216" role="img" aria-label="Salle vue du dessus : Marc, ses cinq chants et la jauge du Refus"></canvas></div>
 <div id="vig"></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
 
 <div id="touch">
   <div id="zone"></div>
   <div id="stickBase"></div><div id="stickThumb"></div>
-  <button id="btnDash" type="button" aria-label="Dash">DASH</button>
+  <button id="btnNext" class="tb" type="button" aria-label="Chant suivant">CHANT<br>&gt;</button>
+  <button id="btnSing" class="tb" type="button" aria-label="Chanter">CHANTER</button>
+  <button id="btnStrike" class="tb" type="button" aria-label="Frapper">FRAPPER</button>
+  <button id="btnDash" class="tb" type="button" aria-label="Dash">DASH</button>
 </div>
 <div id="rotate">TOURNE TON TÉLÉPHONE À L'HORIZONTALE</div>
 <button class="fb" id="pauseBtn" type="button">PAUSE</button>
@@ -74,17 +102,31 @@ html.touch #touch{display:block}
 
 <div id="ovStart" class="ov on" role="dialog" aria-label="Début">
   <h1>COOKUS POKUS S</h1>
-  <p class="gd">V6.0 · TRANCHE JOUABLE · ÉTAPES 1-2</p>
-  <p>ESQUIVE LES MOTIFS DU REFUS.</p>
+  <p class="gd">V6.0 · TRANCHE JOUABLE · ÉTAPES 1-5</p>
+  <p>4 SALLES, PUIS LE REFUS.<br>CHANTE LE NUMÉRO LE PLUS PROCHE DE LA CIBLE POUR L'APAISER.</p>
+  <p class="d">FRAPPER FAIT MONTER LE REFUS : IL TIRE PLUS VITE ET PLUS FORT.</p>
   <table class="legend">
     <tr><td>DÉPLACER</td><td>WASD · ZQSD · FLÈCHES · STICK</td></tr>
-    <tr><td>DASH</td><td>X · CLIC MOLETTE · B · BOUTON</td></tr>
+    <tr><td>FRAPPER</td><td>C · K · ESPACE · CLIC GAUCHE · A</td></tr>
+    <tr><td>CHANTER</td><td>V · G · MAJ · X DE LA MANETTE</td></tr>
+    <tr><td>CHOISIR LE CHANT</td><td>1 À 5 · E / R · MOLETTE · LB / RB</td></tr>
+    <tr><td>DASH</td><td>X · L · CLIC MOLETTE · B</td></tr>
     <tr><td>PAUSE</td><td>P · ÉCHAP · START</td></tr>
     <tr><td>RÉGLAGES</td><td>F2 · BOUTON</td></tr>
     <tr><td>PLEIN ÉCRAN · SON</td><td>F · M</td></tr>
   </table>
+  <p class="gd" id="startSave"></p>
   <button class="btn gdb" id="btnStart" type="button">▶ COMMENCER</button>
-  <p class="d">FORMES PROVISOIRES · BUILD <span id="build">5c19612</span></p>
+  <p class="d">FORMES PROVISOIRES · BUILD <span id="build">225b117</span></p>
+</div>
+
+<div id="ovSay" class="ov say" role="dialog" aria-label="Le Hibou parle">
+  <div class="saybox">
+    <p class="gd" id="sayName">LE HIBOU :</p>
+    <p id="sayText" aria-hidden="true"></p>
+    <p id="sayFull" class="sr"></p>
+    <button class="btn gdb" id="btnSayNext" type="button">▶ SUITE</button>
+  </div>
 </div>
 
 <div id="ovPause" class="ov" role="dialog" aria-label="Pause">
@@ -97,8 +139,18 @@ html.touch #touch{display:block}
   <p>Le Refus ne t'a pas frappé plus fort.</p>
   <p>Il t'a juste empêché d'avancer.</p>
   <p class="gd" id="deadStats"></p>
+  <p id="deadMore"></p>
+  <p class="gd pl" id="deadArcs"></p>
   <p class="d">Sois fier de tes morts. Elles font aussi partie du pont.</p>
   <button class="btn gdb" id="btnRestart" type="button">▶ RECOMMENCER</button>
+</div>
+
+<div id="ovWon" class="ov" role="dialog" aria-label="Expédition réussie">
+  <h1>[OK] TRAVERSÉ</h1>
+  <p class="gd" id="wonStats"></p>
+  <p id="wonMore"></p>
+  <p class="gd pl" id="wonArcs"></p>
+  <button class="btn gdb" id="btnAgain" type="button">▶ RECOMMENCER</button>
 </div>
 
 <div id="panel" class="ov" role="dialog" aria-label="Réglages">
@@ -106,9 +158,9 @@ html.touch #touch{display:block}
     <h2>RÉGLAGES · TEST</h2>
     <p class="d">Les valeurs changent tout de suite et restent sur cet appareil.</p>
     <div id="rows"></div>
-    <div class="row2"><button class="btn" id="btnReset" type="button">VALEURS D'ORIGINE</button><button class="btn" id="btnCopy" type="button">COPIER LES VALEURS</button><button class="btn gdb" id="btnClose" type="button">FERMER</button></div>
     <p class="gd" id="copyMsg"></p>
     <textarea id="copybox" hidden readonly aria-label="Valeurs à copier"></textarea>
+    <div class="row2 actions"><button class="btn" id="btnReset" type="button">VALEURS D'ORIGINE</button><button class="btn" id="btnCopy" type="button">COPIER LES VALEURS</button><button class="btn" id="btnWipe" type="button">EFFACER LA SAUVEGARDE</button><button class="btn gdb" id="btnClose" type="button">FERMER</button></div>
   </div>
 </div>
 
@@ -118,12 +170,13 @@ html.touch #touch{display:block}
 // ── src/config.js ───────────────────────────────────────────────
 // Constantes de la tranche jouable V6.0.
 // Les valeurs marquées « V5.5 » sont lues dans le code de la V5.5 livrée ; les autres sont des valeurs de départ, à régler en test
-// (le panneau RÉGLAGES du jeu les change en direct).
+// (le panneau RÉGLAGES du jeu change celles qui sont dans DEFAULTS en direct).
 
 const W = 384;           // largeur du monde en pixels de jeu : 16:9, 48 tuiles de 8 px
 const H = 216;           // hauteur : 27 tuiles
 const T = 8;             // taille d'une tuile (V5.5 : 8 px)
 const STEP = 1 / 60;     // pas de simulation fixe
+const PLAY_B = 192;      // bas du terrain : en dessous, un mur de 3 tuiles porte le HUD
 
 const HP_MAX = 20;       // V5.5 : Marc 20 PV
 const HIT = 2;           // V5.5 : 2 PV par coup
@@ -131,16 +184,50 @@ const INVULN = 1.2;      // V5.5 : 1,2 s d'invulnérabilité après un coup
 const HURT_HALF = 3;     // V5.5 : demi-boîte de contact joueur/projectile (6 x 6)
 const BODY_HALF = 4;     // boîte du corps contre les murs : 8 x 8
 
+// ── la jauge du Refus (0 à 100) et ce qui la fait bouger ──
+const REFUS_MAX = 100;
+const SING_GAIN = 5;     // V5.5 : CHANTER −20 par tour ; en temps réel, un chant entier parfaitement accordé retire 5 (valeur de départ, à régler en test)
+const SING_HEAL = 1;     // V5.5 : CHANTER +4 PV par tour ; en temps réel, +1 par chant entier mené à son terme, au prorata de l'accord
+const FLEE_UP = 10;      // V5.5 : FUIR +10 (ici : quitter une salle sans l'avoir résolue)
+const BOSS_START = 100;  // V5.5 : le Refus commence à 100
+const PHASES = 5;        // 5 phases, une par mémoire chantée : une bande de 20 points de jauge chacune
+const PHASE_ARC = [2, 4, 47, 46, 78];   // arcane porté par le Refus à chaque phase (doc de comparaison V6.0)
+
+// ── le chant et la frappe : valeurs de départ, à juger en test ──
+const ROOM_HEAL = 6;     // PV rendus quand une salle est résolue
+const CALM_PER_SONG = 0.25;   // part d'un ennemi apaisée par un chant entier parfaitement accordé : 4 chants
+const SHOT_SPEED = 260;  // px/s
+const SHOT_HALF = 2;     // demi-boîte du tir de base (4 x 4)
+const EM_HALF = 7;       // demi-boîte d'un émetteur (ce qu'un tir touche)
+const BOSS_HALF = 9;     // demi-boîte du Refus
+const EM_HP = 4;         // tirs de base pour détruire un émetteur
+const FRAG_R = 8;        // distance de ramassage d'un fragment
+const SING_CD = 0.5;     // pause entre deux chants (s)
+const SING_BUF = 0.2;    // un appui sur CHANTER un peu trop tôt (pendant un dash, ou juste avant la fin de la pause) est gardé 0,2 s
+const HZ1 = 717.17;      // V5.5 : loi des fréquences Hz(n) = 717,17 x 2^(-(n-1)/90)
+const ARC_STEPS = 90;    // 90 pas = une octave ; 13,33 cents par arcane
+
 const DEFAULTS = {
   walk: 120,          // px/s. V5.5 : marche de la plateforme 90 (x1,2 = 108) ; arène d'esquive 190 px/s (environ 0,5 écran/s)
   dashSpeed: 330,     // px/s. V5.5 : 240 (x1,2 = 288)
   dashTime: 0.15,     // s. V5.5 : 0,15
   dashRecharge: 0.8,  // s. Nouveau : sans sol, la recharge passe par un délai
   dashInvuln: 1,      // 1 = invulnérable pendant le dash. Nouveau, à juger
-  pressure: 100,      // 0..100, jauge du Refus. V5.5 : pression = 0,55 + 0,0045 x Refus
-  pattern: 0,         // 0 = rotation automatique, 1..5 = motif verrouillé
-  phase: 6,           // s par motif. V5.5 : 5 s (+0,4 s par mauvais choix)
-  ramp: 5,            // % de montée par niveau (un niveau = une durée de motif). 5 = règle de la V5.5 ; 0 = pas de montée
+  pressure: 0,        // 0 = AUTO : la pression suit la jauge du Refus (V5.5 : 0,55 + 0,0045 x Refus). 1..100 = jauge forcée à cette valeur
+  pattern: 0,         // 0 = AUTO : le motif suit la phase du Refus. 1..5 = motif verrouillé
+  phase: 6,           // s par niveau de montée : plus une salle dure, plus la pression monte
+  ramp: 5,            // % de montée par niveau. 5 = règle de la V5.5 ; 0 = pas de montée
+  singTime: 1.6,      // s pour un chant entier. Nouveau
+  singSlow: 35,       // % de la vitesse de marche pendant un chant : chanter expose
+  density: 2.5,       // x la cadence de tous les tirs (1 = cadences de la V5.5 telles quelles : trop calmes pour un combat en temps réel)
+  singHeat: 1.5,      // x la cadence des tirs pendant un chant : « le Refus écoute malgré lui » ; 1 = aucun effet
+  accordRange: 4,     // écart d'arcanes (en pas de 13,33 cents) au-delà duquel un chant n'accorde plus rien
+  strikeUp: 3,        // points de jauge gagnés par tir qui touche. V5.5 : ATTAQUER +6 par action
+  strikeRate: 4,      // tirs de base par seconde en maintenant la touche
+  autoChant: 0,       // 1 = le jeu choisit le chant le plus juste (aide)
+  startGauge: 50,     // jauge au début de l'expédition (le combat du Refus repart toujours de 100, comme en V5.5)
+  shake: 1,           // 1 = secousses d'écran et flashs rouges quand Marc est touché ; 0 = aucun (confort). Ne change pas la partie
+  hitstop: 50,        // ms d'arrêt sur image quand Marc est touché (0 = aucun). Ne change pas la partie : seulement le temps réel
 };
 
 const RANGES = {   // [min, max, pas]
@@ -153,74 +240,249 @@ const RANGES = {   // [min, max, pas]
   pattern: [0, 5, 1],
   phase: [2, 15, 1],
   ramp: [0, 15, 1],
+  singTime: [0.4, 3, 0.1],
+  singSlow: [0, 100, 5],
+  singHeat: [1, 3, 0.1],
+  density: [0.5, 4, 0.1],
+  accordRange: [1, 12, 1],
+  strikeUp: [0, 10, 1],
+  strikeRate: [1, 10, 1],
+  autoChant: [0, 1, 1],
+  startGauge: [0, 100, 5],
+  shake: [0, 1, 1],
+  hitstop: [0, 120, 10],
 };
 
 // ── data/rooms.js ───────────────────────────────────────────────
 // Salles, au format de la V5.5 : r = [x, y, l, h, symbole] en tuiles de 8 px ; "#" = mur plein ; s = case de départ.
-// Grille de la V6.0 : 48 x 27 tuiles (384 x 216 px, 16:9). Un module plutôt qu'un fichier JSON : un navigateur
-// n'importe pas du JSON depuis un fichier local sans serveur.
+// Grille de la V6.0 : 48 x 27 tuiles (384 x 216 px, 16:9). Les 3 dernières lignes sont un mur épais : c'est là que vit le HUD,
+// le terrain de jeu va donc de la ligne 1 à la ligne 23. Un module plutôt qu'un fichier JSON : un navigateur n'importe pas
+// du JSON depuis un fichier local sans serveur.
+//
+// Champs ajoutés en V6.0 :  x : sortie [x, y, l, h] (un trou dans le mur du haut)
+//                           e : émetteurs { k: 'ligne' | 'couronne', x, y, arc }    f : fragments [x, y]    boss : salle du Refus
+// Les numéros d'arcane des émetteurs sont des valeurs de départ (décision 5 du document : c'est de la création, Marc tranche) :
+// ils sont choisis à 1 ou 2 pas des 5 chants pour que chaque chant serve quelque part.
+// Une expédition : 4 salles puis le Refus.
+
+// Murs du pourtour ; gap = [x, largeur] du trou de sortie dans le mur du haut (absent : mur plein).
+const murs = gap => [
+  ...(gap ? [[0, 0, gap[0], 1, '#'], [gap[0] + gap[1], 0, 48 - gap[0] - gap[1], 1, '#']] : [[0, 0, 48, 1, '#']]),
+  [0, 24, 48, 3, '#'], [0, 0, 1, 27, '#'], [47, 0, 1, 27, '#'],
+];
+const SORTIE = [21, 6];   // trou de 6 tuiles au centre du mur du haut
+
 const ROOMS = [
   {
-    n: "SALLE D'ESSAI",
-    w: 48, h: 27,
-    s: [24, 21],
-    r: [
-      [0, 0, 48, 1, '#'], [0, 26, 48, 1, '#'], [0, 0, 1, 27, '#'], [47, 0, 1, 27, '#'],   // les 4 murs
-      [11, 9, 2, 2, '#'], [35, 9, 2, 2, '#'], [11, 17, 2, 2, '#'], [35, 17, 2, 2, '#'],   // 4 piliers pour éprouver les collisions
-    ],
+    n: 'SALLE 1', w: 48, h: 27, s: [24, 21], x: [21, 0, 6, 1],
+    r: [...murs(SORTIE), [11, 12, 2, 2, '#'], [35, 12, 2, 2, '#']],
+    e: [{ k: 'ligne', x: 24, y: 6, arc: 3 }],
+    f: [[5, 5], [42, 5]],
+  },
+  {
+    n: 'SALLE 2', w: 48, h: 27, s: [24, 21], x: [21, 0, 6, 1],
+    r: [...murs(SORTIE), [11, 9, 2, 2, '#'], [35, 9, 2, 2, '#'], [11, 17, 2, 2, '#'], [35, 17, 2, 2, '#']],
+    e: [{ k: 'ligne', x: 9, y: 6, arc: 48 }, { k: 'couronne', x: 39, y: 6, arc: 5 }],
+    f: [[24, 13], [5, 22]],
+  },
+  {
+    n: 'SALLE 3', w: 48, h: 27, s: [24, 21], x: [21, 0, 6, 1],
+    r: [...murs(SORTIE), [16, 12, 6, 1, '#'], [26, 12, 6, 1, '#'], [6, 17, 2, 2, '#'], [40, 17, 2, 2, '#']],
+    e: [{ k: 'couronne', x: 24, y: 5, arc: 79 }, { k: 'ligne', x: 6, y: 9, arc: 45 }, { k: 'ligne', x: 42, y: 9, arc: 6 }],
+    f: [[24, 15], [4, 4], [43, 4]],
+  },
+  {
+    n: 'SALLE 4', w: 48, h: 27, s: [24, 21], x: [21, 0, 6, 1],
+    r: [...murs(SORTIE), [8, 8, 2, 2, '#'], [38, 8, 2, 2, '#'], [23, 13, 2, 2, '#'], [8, 18, 2, 2, '#'], [38, 18, 2, 2, '#']],
+    e: [{ k: 'couronne', x: 14, y: 5, arc: 1 }, { k: 'couronne', x: 34, y: 5, arc: 47 }, { k: 'ligne', x: 24, y: 9, arc: 78 }],
+    f: [[4, 4], [43, 4], [24, 17]],
+  },
+  {
+    n: 'SALLE 5 · LE REFUS', w: 48, h: 27, s: [24, 21], boss: true,
+    r: [...murs(null), [11, 9, 2, 2, '#'], [35, 9, 2, 2, '#'], [11, 17, 2, 2, '#'], [35, 17, 2, 2, '#']],
   },
 ];
 
-// ── src/rng.js ──────────────────────────────────────────────────
-// Générateur pseudo-aléatoire xorshift32 : même graine, même suite (tests reproductibles).
-function makeRng(seed) {
-  let s = seed >>> 0;
-  // Mélange de la graine (finaliseur de murmur3) : sans lui, les petites graines (1, 2, 3…) donnent des premiers tirages minuscules et collés.
-  s ^= s >>> 16; s = Math.imul(s, 0x85ebca6b) >>> 0;
-  s ^= s >>> 13; s = Math.imul(s, 0xc2b2ae35) >>> 0;
-  s ^= s >>> 16; s >>>= 0;
-  if (!s) s = 0x9e3779b9;
-  return () => {
-    s ^= s << 13; s >>>= 0;
-    s ^= s >>> 17;
-    s ^= s << 5; s >>>= 0;
-    return s / 4294967296;
-  };
+// ── data/arcanes.js ─────────────────────────────────────────────
+// Titres d'arcanes montrés sur les écrans de fin : ARCANES[n] = { t: 'TITRE', x: 'texte' }.
+// Ce fichier est la version PUBLIQUE : il ne contient que les six titres déjà lisibles dans le jeu (les paroles du Refus et les noms des cinq chants).
+// Les 91 textes complets ne se publient pas (voir README) : outils/extraire_arcanes.py les lit dans une V5.x et écrit data/arcanes.prive.js
+// (ignoré par git) ; outils/build.py le met à la place de ce fichier, sauf avec --public.
+const ARCANES = {
+  1: { t: 'La Première Note Brayée', x: '' },
+  2: { t: "L'Air Froid sur la Peau Neuve", x: '' },
+  4: { t: 'Le Lait Amer', x: '' },
+  46: { t: "La Chambre d'Hôtel numéro 13", x: '' },
+  47: { t: 'Le Cœur en Cendrier', x: '' },
+  78: { t: 'Le Carnet plein de ratures', x: '' },
+};
+
+// ── src/magic.js ────────────────────────────────────────────────
+// Le chant : la loi des fréquences de la V5.5, les 5 mémoires chantées, l'accord.
+//
+// Règle (document de comparaison V6.0) : tout ennemi porte un numéro d'arcane, donc une fréquence.
+// Un chant l'accorde quand l'écart entre les deux numéros est petit ; chaque pas vaut 13,33 cents.
+// L'accord va de 0 (trop loin) à 1 (même numéro) ; il règle la force du chant.
+
+
+function hzOf(n) { return HZ1 * Math.pow(2, -(n - 1) / ARC_STEPS); }
+
+// Les 5 mémoires de la V5.5 (tableau MEM), dans l'ordre où la V5.5 les chante, avec leur numéro d'arcane.
+// chords : la progression d'accords de l'arcane, lue dans son texte par la V5.7 (aucun accord écrit pour l'arcane 78).
+// L'effet propre de chaque chant n'est pas écrit : c'est de la création (décision 5), il s'écrit avec Marc.
+const CHANTS = [
+  { arc: 1, name: 'La Première Note Brayée', chords: ['Cm7', 'Fm7', 'G7'] },
+  { arc: 4, name: 'Le Lait Amer', chords: ['Cmaj7', 'Gmaj7', 'Fmaj7'] },
+  { arc: 47, name: 'Le Cœur en Cendrier', chords: ['A', 'E', 'D'] },
+  { arc: 46, name: "La Chambre d'Hôtel numéro 13", chords: ['Am7', 'Dm7', 'E7'] },
+  { arc: 78, name: 'Le Carnet plein de ratures', chords: null },
+];
+
+// V5.7 : intervalles des accords (en demi-tons) et position des notes.
+const QUALITY = {
+  '': [0, 4, 7], m: [0, 3, 7], '7': [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], add9: [0, 4, 7, 14],
+  madd9: [0, 3, 7, 14], sus4: [0, 5, 7], sus2: [0, 2, 7], dim: [0, 3, 6], m7b5: [0, 3, 6, 10], '9': [0, 4, 7, 10, 14], '6': [0, 4, 7, 9],
+};
+const NOTE = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+
+// Fréquences d'un accord, transposé pour que la fondamentale du premier accord de la progression tombe sur f0.
+function chordFreqs(name, base, f0) {
+  const m = /^([A-G][#b]?)(.*)$/.exec(name);
+  if (!m || !(m[1] in NOTE) || !(base in NOTE)) return [f0];
+  const d = (NOTE[m[1]] - NOTE[base] + 12) % 12;
+  return (QUALITY[m[2]] || QUALITY['']).map(i => f0 * Math.pow(2, (d + i) / 12));
 }
+
+// Les accords du chant k en fréquences, ou null si l'arcane n'a pas de progression écrite.
+function songChords(k) {
+  const c = CHANTS[k];
+  if (!c.chords) return null;
+  const base = /^[A-G][#b]?/.exec(c.chords[0])[0];
+  return c.chords.map(n => chordFreqs(n, base, hzOf(c.arc) / 2));
+}
+
+function stepsBetween(a, b) { return Math.abs(a - b); }
+
+// Accord d'un chant (numéro d'arcane) avec une cible : 1 à l'unisson, 0 à `range` pas ou plus.
+function accordOf(chantArc, targetArc, range) {
+  return Math.max(0, 1 - stepsBetween(chantArc, targetArc) / Math.max(1, range));
+}
+
+function bestChant(targetArc, range) {
+  let best = 0, ba = -1;
+  for (let i = 0; i < CHANTS.length; i++) {
+    const a = accordOf(CHANTS[i].arc, targetArc, range);
+    if (a > ba + 1e-9) { ba = a; best = i; }
+  }
+  return best;
+}
+
+// 711,67 -> « 711,67 » (virgule décimale, comme dans les textes de la V5.5)
+function fmtHz(hz) { return hz.toFixed(2).replace('.', ','); }
+function fmtArc(n) { return String(n).padStart(2, '0'); }
 
 // ── src/audio.js ────────────────────────────────────────────────
 // Sons synthétisés (aucun fichier audio) : même fonction beep() que la V5.5, même volume.
+// Un chant joue les accords de son arcane (progression lue dans le texte de l'arcane par la V5.7) ; sans accords, la note de l'arcane.
+
+
 let ac = null;
 let muted = false;
+let song = null;          // chant en cours : { out } (nœud de gain qu'on coupe pour l'interrompre)
 
-function setMuted(m) { muted = !!m; }
+// Compteurs pour les tests automatiques : combien de sons ont été vraiment émis (rien n'est compté en sourdine).
+const audioStats = { beeps: 0, notes: 0, songs: 0, last: 0 };
+
+function setMuted(m) { muted = !!m; if (muted) stopSong(); }
 function isMuted() { return muted; }
+
+function actx() {
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
 
 function beep(f = 440, t = 0.08, w = 'square') {
   if (muted) return;
+  audioStats.beeps++; audioStats.last = f;
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
-    const o = ac.createOscillator(), v = ac.createGain();
+    const a = actx();
+    const o = a.createOscillator(), v = a.createGain();
     o.type = w; o.frequency.value = f; v.gain.value = 0.04;
-    o.connect(v); v.connect(ac.destination);
+    o.connect(v); v.connect(a.destination);
     o.start();
-    v.gain.exponentialRampToValueAtTime(1e-4, ac.currentTime + t);
-    o.stop(ac.currentTime + t);
+    v.gain.exponentialRampToValueAtTime(1e-4, a.currentTime + t);
+    o.stop(a.currentTime + t);
   } catch (e) { /* pas de son : le jeu continue */ }
+}
+
+// Petite suite de notes (apaisement, salle résolue...) : [fréquence, délai en s] ; chaque note dure 0,09 s.
+function notes(list, w = 'triangle') {
+  if (muted) return;
+  audioStats.notes++;
+  try {
+    const a = actx();
+    list.forEach(([f, d]) => {
+      const o = a.createOscillator(), v = a.createGain(), t0 = a.currentTime + d;
+      o.type = w; o.frequency.value = f;
+      v.gain.setValueAtTime(1e-4, t0);
+      v.gain.exponentialRampToValueAtTime(0.045, t0 + 0.01);
+      v.gain.exponentialRampToValueAtTime(1e-4, t0 + 0.09);
+      o.connect(v); v.connect(a.destination);
+      o.start(t0); o.stop(t0 + 0.1);
+    });
+  } catch (e) { /* idem */ }
+}
+
+function stopSong() {
+  if (!song) return;
+  try { song.out.gain.setTargetAtTime(0, ac.currentTime, 0.02); } catch (e) { /* idem */ }
+  song = null;
+}
+
+// Joue le chant k sur `dur` secondes : ses accords l'un après l'autre (ou sa note unique).
+function startSong(k, dur) {
+  if (muted) return;
+  audioStats.songs++;
+  try {
+    const a = actx();
+    stopSong();
+    const out = a.createGain(); out.gain.value = 1; out.connect(a.destination);
+    const chords = songChords(k);
+    const sets = chords || [[hzOf(CHANTS[k].arc)]];
+    const seg = dur / sets.length, t0 = a.currentTime + 0.01;
+    sets.forEach((fs, i) => {
+      const at = t0 + i * seg, amp = 0.05 / Math.sqrt(fs.length);
+      fs.forEach(f => {
+        const o = a.createOscillator(), v = a.createGain();
+        o.type = chords ? 'triangle' : 'sine'; o.frequency.value = f;
+        v.gain.setValueAtTime(1e-4, at);
+        v.gain.exponentialRampToValueAtTime(amp, at + 0.03);
+        v.gain.exponentialRampToValueAtTime(1e-4, at + seg * 1.05);
+        o.connect(v); v.connect(out);
+        o.start(at); o.stop(at + seg * 1.1);
+      });
+    });
+    song = { out };
+  } catch (e) { /* idem */ }
 }
 
 // ── src/input.js ────────────────────────────────────────────────
 // Couche d'entrée unique : clavier, souris, manette et tactile fusionnés en actions.
-// Le jeu ne lit jamais une touche : il lit move() et take('dash').
+// Le jeu ne lit jamais une touche : il lit move(), held('strike') et take('dash').
 // (V5.5 : chaque système posait ses propres écouteurs clavier ; ici, un seul endroit.)
+//
+// Actions : déplacer, dash (appui), frapper (appui, ou maintenu pour enchaîner), chanter (appui, ou maintenu pour enchaîner),
+// chant suivant / précédent, choisir le chant 1 à 5. Interface : pause, réglages, plein écran, son.
 
 const kb = { left: 0, right: 0, up: 0, down: 0, dash: 0, strike: 0, sing: 0 };
 const pad = { x: 0, y: 0, dash: 0, strike: 0, sing: 0, prev: [] };
 const touch = { x: 0, y: 0, dash: 0, strike: 0, sing: 0 };
-const mouse = { dash: 0 };
-const ev = { dash: 0, strike: 0, sing: 0, pause: 0, settings: 0, any: 0, full: 0, mute: 0 };
+const mouse = { dash: 0, strike: 0 };
+const ev = { dash: 0, strike: 0, sing: 0, next: 0, prev: 0, pause: 0, settings: 0, any: 0, full: 0, mute: 0, ok: 0 };
+const picks = [];            // chants choisis au clavier (0 à 4), dans l'ordre des appuis
 let uiOnly = false;
+let clickFilter = null;      // main.js : renvoie vrai quand le clic tombe sur un élément du HUD (il ne frappe pas)
 
 // Touches de jeu, comme la V5.5 (QWERTY et AZERTY). Les commandes d'interface sont dans SPECIAL.
 const KEYMAP = {
@@ -231,21 +493,40 @@ const KEYMAP = {
   x: 'dash', l: 'dash',
   c: 'strike', k: 'strike', ' ': 'strike',
   v: 'sing', g: 'sing', shift: 'sing',
+  e: 'next', r: 'prev',
 };
 const SPECIAL = { escape: 'pause', p: 'pause', f2: 'settings', f: 'full', m: 'mute' };
-const PRESS = { dash: 1, strike: 1, sing: 1 };
+const PRESS = { dash: 1, strike: 1, sing: 1, next: 1, prev: 1 };   // actions qui comptent un appui (en plus d'être maintenues)
 
 const isField = t => !!t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '');
+const onStage = t => !!(t && t.closest && t.closest('#stage'));
 
 function clearHeld() {
   for (const k in kb) kb[k] = 0;
   touch.x = touch.y = 0; touch.dash = touch.strike = touch.sing = 0;
-  mouse.dash = 0;
+  mouse.dash = mouse.strike = 0;
 }
 
+function setClickFilter(fn) { clickFilter = fn; }
 function setUiOnly(on) { uiOnly = !!on; if (on) clearHeld(); }
-function clearEvents() { for (const k in ev) ev[k] = 0; }
+function clearEvents() { for (const k in ev) ev[k] = 0; picks.length = 0; }
 function take(name) { if (ev[name] > 0) { ev[name]--; return true; } return false; }
+
+// Chant choisi au clavier : 0 à 4, ou -1 s'il n'y a rien en attente.
+function takePick() { return picks.length ? picks.shift() : -1; }
+function pushPick(k) { picks.push(k); }
+
+// Chant suivant (+1) ou précédent (-1) : somme des appuis en attente.
+function takeCycle() {
+  const n = ev.next - ev.prev;
+  ev.next = ev.prev = 0;
+  return Math.max(-4, Math.min(4, n));
+}
+
+// Une action est-elle tenue, quelle que soit la source ?
+function held(name) {
+  return !!(kb[name] || pad[name] || touch[name] || mouse[name]);
+}
 
 function onKeyDown(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -259,9 +540,13 @@ function onKeyDown(e) {
     return;
   }
   if (isField(e.target)) return;
-  if (!uiOnly && !e.repeat) ev.any++;
+  if (!e.repeat) ev.any++;                       // « n'importe quelle touche » sert aux écrans de fin, menus compris
+  if (uiOnly) return;
+  // Chiffres 1 à 5 par leur position (e.code) : sur AZERTY la rangée du haut ne donne pas des chiffres sans Maj.
+  const dm = /^(?:Digit|Numpad)([1-5])$/.exec(e.code || '');
+  if (dm) { e.preventDefault(); if (!e.repeat) picks.push(Number(dm[1]) - 1); return; }
   const a = KEYMAP[k];
-  if (!a || uiOnly) return;
+  if (!a) return;
   e.preventDefault();
   if (!kb[a] && PRESS[a]) ev[a]++;
   kb[a] = 1;
@@ -272,6 +557,7 @@ function onKeyUp(e) {
   if (a) kb[a] = 0;
 }
 
+// Souris : molette cliquée = dash ; clic gauche sur la scène = frapper (maintenu : enchaîne) ; molette = chant suivant / précédent.
 function onMouseDown(e) {
   if (e.button !== 1) return;
   e.preventDefault();
@@ -282,18 +568,33 @@ function onMouseDown(e) {
 
 function onMouseUp(e) { if (e.button === 1) mouse.dash = 0; }
 
+function onPointerDown(e) {
+  if (e.pointerType === 'touch') { document.documentElement.classList.add('touch'); return; }
+  if (e.pointerType !== 'mouse' || e.button !== 0 || uiOnly || !onStage(e.target)) return;
+  if (clickFilter && clickFilter(e)) return;
+  if (!mouse.strike) ev.strike++;
+  mouse.strike = 1;
+}
+
 function initInput() {
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', onKeyUp);
   addEventListener('mousedown', onMouseDown);
   addEventListener('mouseup', onMouseUp);
+  addEventListener('pointerdown', onPointerDown, true);
+  addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) mouse.strike = 0; }, true);
   addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+  addEventListener('wheel', e => {
+    if (uiOnly || !onStage(e.target) || !e.deltaY) return;
+    e.preventDefault();
+    ev[e.deltaY > 0 ? 'next' : 'prev']++;
+  }, { passive: false });
+  addEventListener('contextmenu', e => { if (onStage(e.target)) e.preventDefault(); });
   addEventListener('blur', clearHeld);
-  // Un premier contact tactile active les commandes à l'écran, même sur un appareil hybride.
-  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') document.documentElement.classList.add('touch'); }, true);
 }
 
-// Manette : stick gauche ou croix pour bouger, B = dash (comme la V5.5), A = frapper, X = chanter, Start = pause.
+// Manette : stick gauche ou croix pour bouger, A = frapper, B = dash (comme la V5.5), X = chanter,
+// LB / RB = chant précédent / suivant, Start = pause.
 function poll() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   let gp = null;
@@ -316,9 +617,12 @@ function poll() {
     if (now[1] && !pad.prev[1]) ev.dash++;
     if (now[0] && !pad.prev[0]) ev.strike++;
     if (now[2] && !pad.prev[2]) ev.sing++;
+    if (now[5] && !pad.prev[5]) ev.next++;
+    if (now[4] && !pad.prev[4]) ev.prev++;
   }
   if (now[9] && !pad.prev[9]) ev.pause++;
-  if (!uiOnly && now.some((v, i) => v && !pad.prev[i] && i !== 9)) ev.any++;
+  if (now[0] && !pad.prev[0]) ev.ok++;           // A valide les paroles du Hibou
+  if (now.some((v, i) => v && !pad.prev[i] && i !== 9)) ev.any++;
   pad.prev = now;
 }
 
@@ -334,8 +638,8 @@ function move() {
   return best;
 }
 
-// Commandes tactiles : stick flottant dans la moitié gauche de l'écran, gros bouton DASH à droite.
-function bindTouch({ zone, base, thumb, dash }) {
+// Commandes tactiles : stick flottant dans la moitié gauche de l'écran ; à droite, DASH, FRAPPER, CHANTER et CHANT ▶.
+function bindTouch({ zone, base, thumb, dash, strike, sing, next }) {
   const R = 44;
   let id = null, ox = 0, oy = 0;
   const show = on => { base.style.display = thumb.style.display = on ? 'block' : 'none'; };
@@ -367,22 +671,53 @@ function bindTouch({ zone, base, thumb, dash }) {
   zone.addEventListener('pointerup', end);
   zone.addEventListener('pointercancel', end);
 
-  dash.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    if (uiOnly) return;
-    try { dash.setPointerCapture(e.pointerId); } catch (_) { /* idem */ }
-    if (!touch.dash) ev.dash++;
-    touch.dash = 1; dash.classList.add('on');
-  });
-  const up = () => { touch.dash = 0; dash.classList.remove('on'); };
-  dash.addEventListener('pointerup', up);
-  dash.addEventListener('pointercancel', up);
-  dash.addEventListener('lostpointercapture', up);
+  // Bouton tenu : compte un appui à la pose du doigt, reste « tenu » jusqu'au relâchement.
+  const holdButton = (el, key) => {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (uiOnly) return;
+      try { el.setPointerCapture(e.pointerId); } catch (_) { /* idem */ }
+      if (!touch[key]) ev[key]++;
+      touch[key] = 1; el.classList.add('on');
+    });
+    const up = () => { touch[key] = 0; el.classList.remove('on'); };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('lostpointercapture', up);
+  };
+  holdButton(dash, 'dash');
+  if (strike) holdButton(strike, 'strike');
+  if (sing) holdButton(sing, 'sing');
+  if (next) {
+    next.addEventListener('pointerdown', e => { e.preventDefault(); if (!uiOnly) { ev.next++; next.classList.add('on'); } });
+    const up = () => next.classList.remove('on');
+    next.addEventListener('pointerup', up);
+    next.addEventListener('pointercancel', up);
+  }
+}
+
+// ── src/rng.js ──────────────────────────────────────────────────
+// Générateur pseudo-aléatoire xorshift32 : même graine, même suite (tests reproductibles).
+function makeRng(seed) {
+  let s = seed >>> 0;
+  // Mélange de la graine (finaliseur de murmur3) : sans lui, les petites graines (1, 2, 3…) donnent des premiers tirages minuscules et collés.
+  s ^= s >>> 16; s = Math.imul(s, 0x85ebca6b) >>> 0;
+  s ^= s >>> 13; s = Math.imul(s, 0xc2b2ae35) >>> 0;
+  s ^= s >>> 16; s >>>= 0;
+  if (!s) s = 0x9e3779b9;
+  return () => {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >>> 17;
+    s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
+  };
 }
 
 // ── src/world.js ────────────────────────────────────────────────
 // Salle et collisions. Une salle suit le format de la V5.5 : r = [x, y, l, h, symbole] sur grille de tuiles.
-// Seul « # » (mur plein) est lu pour l'instant ; les autres symboles (piques, cristaux…) viendront avec leurs règles.
+// Seul « # » (mur plein) est lu comme obstacle. Les autres champs de la salle (V6.0) :
+//   x : rectangle de sortie en tuiles [x, y, l, h] (un trou dans le mur du haut) ; absent = pas de sortie (salle du Refus)
+//   e : émetteurs [{ k: 'ligne' | 'couronne', x, y, arc }] (tuiles) ; f : fragments [[x, y]] (tuiles) ; boss : vrai pour la salle du Refus
 
 
 function makeRoom(def) {
@@ -393,7 +728,14 @@ function makeRoom(def) {
       for (let i = x; i < x + rw; i++) { if (i >= 0 && j >= 0 && i < w && j < h) solid[j * w + i] = 1; }
     }
   }
-  return { name: def.n, w, h, solid, start: [(def.s[0] + 0.5) * T, (def.s[1] + 0.5) * T] };
+  const mid = (a) => (a + 0.5) * T;
+  return {
+    name: def.n, w, h, solid, start: [mid(def.s[0]), mid(def.s[1])],
+    exit: def.x ? { x: def.x[0] * T, y: def.x[1] * T, w: def.x[2] * T, h: def.x[3] * T } : null,
+    em: (def.e || []).map(e => ({ k: e.k, x: mid(e.x), y: mid(e.y), arc: e.arc })),
+    frag: (def.f || []).map(f => ({ x: mid(f[0]), y: mid(f[1]) })),
+    boss: !!def.boss,
+  };
 }
 
 function solidAt(room, px, py) {
@@ -437,6 +779,12 @@ function nudge(room, x, y, sx, sy, hw, hh) {
   return sx ? x : y;
 }
 
+// Un point est-il dans le rectangle de sortie de la salle ?
+function inExit(room, x, y) {
+  const e = room.exit;
+  return !!e && x >= e.x && x < e.x + e.w && y >= e.y && y < e.y + e.h + T;
+}
+
 // ── src/player.js ───────────────────────────────────────────────
 // Marc vu du dessus : déplacement dans 8 directions (vitesse constante, diagonales comprises) et dash.
 // V5.5 : le dash allait dans la direction tenue, ou dans celle où Marc regardait si rien n'était tenu.
@@ -446,14 +794,18 @@ function nudge(room, x, y, sx, sy, hw, hh) {
 function makePlayer(room) {
   return {
     x: room.start[0], y: room.start[1], hp: HP_MAX,
-    fx: 0, fy: -1,                       // direction regardée (au départ : vers le Refus)
+    fx: 0, fy: -1,                       // direction regardée (au départ : vers le fond de la salle)
     dashN: 0, dashCd: 0, dashDx: 0, dashDy: -1, dashBuf: 0, dashing: false,
     inv: 0, trail: [],
+    chant: 0,                            // chant choisi (0 à 4)
+    singing: false, singT: 0, singCd: 0, singBuf: 0, acc: 0,   // chant en cours : temps écoulé, pause avant le suivant, accord du moment
+    shotCd: 0, flash: 0,
   };
 }
 
 // mv : vecteur de déplacement (longueur <= 1) ; pressDash : appui sur dash ce pas ; fx : drapeaux pour les sons.
-function stepPlayer(p, room, mv, pressDash, tune, dt, fx) {
+// speedMul : part de la vitesse de marche (chanter ralentit) ; le dash n'est pas ralenti.
+function stepPlayer(p, room, mv, pressDash, tune, dt, fx, speedMul = 1) {
   p.inv = Math.max(0, p.inv - dt);
   p.dashCd = Math.max(0, p.dashCd - dt);
   p.dashBuf = pressDash ? 0.12 : Math.max(0, p.dashBuf - dt);   // un appui un peu trop tôt compte quand même
@@ -473,7 +825,7 @@ function stepPlayer(p, room, mv, pressDash, tune, dt, fx) {
     p.dashN--; p.dashing = true;
     p.trail.push([p.x, p.y]); if (p.trail.length > 4) p.trail.shift();
   } else {
-    vx = mv.x * tune.walk; vy = mv.y * tune.walk;
+    vx = mv.x * tune.walk * speedMul; vy = mv.y * tune.walk * speedMul;
     p.dashing = false;
     if (p.trail.length) p.trail.shift();
   }
@@ -482,9 +834,10 @@ function stepPlayer(p, room, mv, pressDash, tune, dt, fx) {
 }
 
 // ── src/enemies.js ──────────────────────────────────────────────
-// Le tireur : les 5 motifs d'esquive du Refus de la V5.5, tels quels, dans la salle.
+// Les adversaires : le tireur du Refus (les 5 motifs d'esquive de la V5.5, tels quels) et les émetteurs des salles.
 // V5.5 (fonction dodge) : 4 types de projectiles ; le motif n°5 en tire un au hasard à chaque salve.
 // Les vitesses et tailles de la V5.5 sont multipliées par 1,07 (arène de 360 px de large -> monde de 384 px).
+
 
 
 const PATTERN_NAMES = ['CHUTE', 'REMONTÉE', 'BALAYAGE', 'COURONNE', 'MIXTE'];
@@ -495,20 +848,22 @@ const SHOOTER = { x: W / 2, y: 30 };         // V5.5 : la couronne part du haut 
 function pressureFactor(refus) { return 0.55 + Math.max(0, Math.min(100, refus)) * 0.0045; }
 
 // V5.5 : vitesse = pression + min(manches, 8) x 0,05 ; la cadence se divise par pression + min(manches, 8) x 0,06.
-// Ici la montée suit le temps (un niveau par durée de motif) et va plus haut que 8 : sans cela, une partie ne finit jamais.
+// Ici la montée suit le temps passé dans la salle (un niveau par `phase` secondes) : sans cela, un joueur qui ne fait que
+// esquiver ne serait jamais pressé.
 const RAMP_CAP = 40;
 function levelAt(age, phase) { return Math.min(RAMP_CAP, Math.floor(age / phase)); }
-function difficulty(tune, level) {
-  const pr = pressureFactor(tune.pressure), k = tune.ramp / 5;      // ramp = 5 : règle de la V5.5
+function difficulty(pr, level, ramp) {       // pr : facteur de pression ; ramp : % de montée par niveau (5 = V5.5)
+  const k = ramp / 5;
   return { speed: pr + level * 0.05 * k, rate: pr + level * 0.06 * k };
 }
 
-function makeSpawner(rng) { return { rng, pt: 0, rd: 0, phaseT: 0, sp: 0.5, t: 0, age: 0, lv: 0 }; }
+// ── le tireur du Refus ──
+function makeSpawner(rng) { return { rng, pt: 0, t: 0, sp: 0.5 }; }
 
 function spawnOne(s, ty, sd, out) {
   const R = s.rng;
   if (ty === 0) out.push({ x: 8 + R() * (W - 16), y: 8, vx: 0, vy: 160 * sd, w: 5, h: 15, c: '#1fd6c1', k: 'chute' });
-  if (ty === 1) out.push({ x: 8 + R() * (W - 16), y: H - 8, vx: 0, vy: -150 * sd, w: 5, h: 19, c: '#ede7ff', k: 'remontee' });
+  if (ty === 1) out.push({ x: 8 + R() * (W - 16), y: PLAY_B - 4, vx: 0, vy: -150 * sd, w: 5, h: 19, c: '#ede7ff', k: 'remontee' });
   if (ty === 2) {
     const left = R() < 0.5;
     out.push({ x: left ? 8 : W - 8, y: 24 + R() * (H - 72), vx: (left ? 1 : -1) * 139 * sd, vy: 0, w: 12, h: 12, c: '#ffffff', k: 'balayage', X: true });
@@ -521,17 +876,18 @@ function spawnOne(s, ty, sd, out) {
   }
 }
 
-function stepSpawner(s, tune, dt, out) {
-  s.t += dt; s.phaseT += dt; s.age += dt;
-  s.lv = levelAt(s.age, tune.phase);
-  if (tune.pattern === 0) {
-    if (s.phaseT >= tune.phase) { s.phaseT = 0; s.t = 0; s.rd++; s.pt = s.rd % 5; }
-  } else if (s.pt !== tune.pattern - 1) {
-    s.pt = tune.pattern - 1; s.phaseT = 0; s.t = 0;
-  }
+// Change de motif (changement de phase du Refus) : le prochain tir arrive vite, la couronne repart de son angle zéro.
+function setPattern(s, pt) {
+  if (s.pt === pt) return;
+  s.pt = pt; s.t = 0; s.sp = Math.min(s.sp, 0.5);
+}
+
+// forced : 0 = le motif est celui que la phase a posé ; 1..5 = motif verrouillé (réglage de test)
+function stepSpawner(s, dif, forced, dt, out) {
+  s.t += dt;
+  if (forced) setPattern(s, forced - 1);
   s.sp -= dt;
   if (s.sp <= 0) {
-    const dif = difficulty(tune, s.lv);
     s.sp = CADENCE[s.pt] / dif.rate;
     const ty = s.pt < 4 ? s.pt : (s.rng() * 4) | 0;
     spawnOne(s, ty, dif.speed, out);
@@ -539,29 +895,445 @@ function stepSpawner(s, tune, dt, out) {
   }
 }
 
-function stepProjectiles(list, dt) {
+// ── les émetteurs des salles : les deux comportements tirés des projectiles existants ──
+//   ligne    : une salve de 4 tirs visés sur Marc (projectile carré de la couronne, couleur de la chute)
+//   couronne : 12 projectiles en cercle, comme la couronne du Refus, qui tourne un peu à chaque salve
+function makeEmitter(def, rng) {
+  return { k: def.k, x: def.x, y: def.y, arc: def.arc, hp: EM_HP, calm: 0, state: 'on', cd: 0.9 + rng() * 0.9, n: 0, gap: 0, spin: rng() * 6.283, flash: 0 };
+}
+
+function stepEmitter(e, dif, dt, px, py, out) {
+  e.flash = Math.max(0, e.flash - dt);
+  if (e.state !== 'on') return;
+  e.cd -= dt;
+  if (e.k === 'ligne') {
+    if (e.n > 0) {
+      e.gap -= dt;
+      if (e.gap <= 0) {
+        const dx = px - e.x, dy = py - e.y, l = Math.hypot(dx, dy) || 1, v = 105 * dif.speed;
+        out.push({ x: e.x, y: e.y, vx: dx / l * v, vy: dy / l * v, w: 5, h: 5, c: '#1fd6c1', k: 'ligne' });
+        e.n--; e.gap = 0.22 / dif.rate;
+      }
+    } else if (e.cd <= 0) { e.n = 4; e.gap = 0; e.cd = 1.9 / dif.rate; }
+  } else if (e.cd <= 0) {
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2 + e.spin, v = 72 * dif.speed;
+      out.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 6, h: 6, c: '#ff7ac8', k: 'couronne' });
+    }
+    e.spin += 0.35; e.cd = 2.3 / dif.rate;
+  }
+}
+
+// Les projectiles disparaissent contre les murs et les piliers : les obstacles servent d'abri.
+function stepProjectiles(list, dt, room) {
   let j = 0;
   for (let i = 0; i < list.length; i++) {
     const b = list[i];
-    b.x += b.vx * dt; b.y += b.vy * dt;
-    if (b.x < 6 || b.x > W - 6 || b.y < 6 || b.y > H - 6) continue;   // contre le mur : disparaît
+    b.x += b.vx * dt; b.y += b.vy * dt; b.age = (b.age || 0) + dt;   // l'âge sert aux joueurs automatiques (ils ne voient pas un tir tout juste parti)
+    if (b.x < 6 || b.x > W - 6 || b.y < 6 || b.y > H - 6) continue;   // contre le bord : disparaît
+    if (room && solidAt(room, b.x, b.y)) continue;
     list[j++] = b;
   }
   list.length = j;
 }
 
+// ── src/game.js ─────────────────────────────────────────────────
+// Toute la simulation d'une expédition, sans écran ni son : un état, un pas.
+// main.js lit les commandes (clavier, manette, tactile) et les passe ici ; render.js dessine l'état ;
+// les évènements (g.evs) disent ce qui s'est passé pour que main.js joue le son et affiche le texte.
+//
+// Règles (document de comparaison V6.0, « Les trois mécaniques ») :
+//  - la jauge du Refus (0 à 100) règle la pression : vitesse et cadence des projectiles, formule de la V5.5 ;
+//  - FRAPPER (tir de base, rapide) la monte ; CHANTER (lent, expose Marc) la baisse ; quitter une salle sans la résoudre la monte ;
+//  - un chant accorde sa cible selon l'écart d'arcanes : plus il est petit, plus l'effet est fort ;
+//  - le Refus a 5 phases, une par mémoire chantée : l'arcane qu'il porte change à chaque bande de 20 points de jauge.
+
+
+
+
+
+
+
+// 5 bandes de 20 points : Refus 100 à 80 = phase 0, ... 20 à 0 = phase 4.
+function phaseOf(refus) {
+  return Math.max(0, Math.min(PHASES - 1, Math.floor((REFUS_MAX - refus) / (REFUS_MAX / PHASES))));
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const EPS = 1e-9;          // les délais se comptent en pas de 1/60 s : 0,5 s = 30 pas, pas 31 à cause d'un reste d'arrondi
+
+function makeGame(tune, seed, defs, startRoom = 0) {
+  const rooms = defs.map(makeRoom);
+  const g = {
+    tune, rooms, rng: makeRng(seed), ri: -1, room: null, p: makePlayer(rooms[0]),
+    proj: [], shots: [], em: [], frag: [], sp: null, boss: null,
+    refus: tune.startGauge, t: 0, roomT: 0, lvl: 0, resolved: false, over: null,
+    arcs: [], evs: [],
+    n: { frags: 0, calmed: 0, kills: 0, strikes: 0, hits: 0, songs: 0, flees: 0, cleared: 0 },
+  };
+  enterRoom(g, startRoom);
+  return g;
+}
+
+function enterRoom(g, i) {
+  const room = g.rooms[i], p = g.p;
+  g.ri = i; g.room = room; g.roomT = 0; g.lvl = 0; g.resolved = false;
+  g.proj.length = 0; g.shots.length = 0;
+  p.x = room.start[0]; p.y = room.start[1]; p.fx = 0; p.fy = -1;
+  p.dashN = 0; p.dashing = false; p.dashBuf = 0; p.trail.length = 0;
+  p.singing = false; p.singT = 0; p.singBuf = 0; p.shotCd = 0;
+  g.em = room.em.map(d => makeEmitter(d, g.rng));
+  g.frag = room.frag.map(f => ({ x: f.x, y: f.y, got: false }));
+  g.sp = null; g.boss = null;
+  if (room.boss) {
+    g.refus = BOSS_START;                                  // V5.5 : le combat du Refus repart de 100
+    g.sp = makeSpawner(g.rng);
+    g.boss = { x: SHOOTER.x, y: SHOOTER.y, phase: 0, arc: PHASE_ARC[0], flash: 0 };
+  }
+  g.evs.push({ t: 'room', i, boss: room.boss });
+}
+
+// La cible du chant et de la frappe : le Refus, ou l'émetteur actif le plus proche de Marc.
+function targetOf(g) {
+  if (g.boss) return g.boss;
+  let best = null, bd = Infinity;
+  for (const e of g.em) {
+    if (e.state !== 'on') continue;
+    const d = (e.x - g.p.x) * (e.x - g.p.x) + (e.y - g.p.y) * (e.y - g.p.y);
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+
+function pressureNow(g) {
+  return pressureFactor(g.tune.pressure > 0 ? g.tune.pressure : g.refus);
+}
+
+function cancelSong(g) {
+  const p = g.p;
+  if (!p.singing) return;
+  p.singing = false; p.singT = 0; p.singCd = SING_CD;
+  g.evs.push({ t: 'singCancel' });
+}
+
+function calmEmitter(g, e) {
+  e.state = 'calm'; e.calm = 1; g.n.calmed++;
+  if (!g.arcs.includes(e.arc)) g.arcs.push(e.arc);       // apaiser un ennemi ouvre son arcane
+  g.evs.push({ t: 'calm', arc: e.arc, x: e.x, y: e.y });
+}
+
+function killEmitter(g, e) {
+  e.state = 'dead'; g.n.kills++;
+  g.evs.push({ t: 'kill', x: e.x, y: e.y });
+}
+
+function leaveRoom(g) {
+  if (!g.resolved) {
+    g.refus = clamp(g.refus + FLEE_UP, 0, REFUS_MAX);    // V5.5 : « Tu ne peux pas fuir un refus » : fuir le nourrit
+    g.n.flees++;
+    g.evs.push({ t: 'flee' });
+  } else {
+    g.n.cleared++;
+  }
+  enterRoom(g, g.ri + 1);
+}
+
+// cmd : { mx, my (déplacement, longueur <= 1), dash (appui), strike (appui), strikeHeld, sing (appui), singHeld, pick (0..4 ou -1), cyc (+1 / -1) }
+function stepGame(g, cmd, dt) {
+  if (g.over) return;
+  const p = g.p, tune = g.tune, ev = g.evs;
+  g.t += dt; g.roomT += dt;
+  g.lvl = levelAt(g.roomT, tune.phase);
+  if (g.boss && g.boss.flash > 0) g.boss.flash -= dt;
+  p.flash = Math.max(0, p.flash - dt);
+
+  // 0. les phases du Refus suivent la jauge (elle a bougé au pas précédent) : l'accord se mesure toujours contre l'arcane que le Refus porte maintenant
+  g.refus = clamp(g.refus, 0, REFUS_MAX);
+  if (g.boss) {
+    const ph = phaseOf(g.refus);
+    if (ph !== g.boss.phase) {
+      g.boss.phase = ph; g.boss.arc = PHASE_ARC[ph];
+      if (!tune.pattern) setPattern(g.sp, ph);              // motif verrouillé (réglage) : la phase ne le change pas
+      ev.push({ t: 'phase', ph, arc: g.boss.arc });
+    }
+  }
+
+  // 1. le chant choisi et son accord avec la cible
+  const tgt = targetOf(g), nC = CHANTS.length;
+  if (cmd.pick >= 0 && cmd.pick < nC) p.chant = cmd.pick;
+  if (cmd.cyc) p.chant = (((p.chant + cmd.cyc) % nC) + nC) % nC;
+  if (tune.autoChant && tgt) p.chant = bestChant(tgt.arc, tune.accordRange);
+  p.acc = tgt ? accordOf(CHANTS[p.chant].arc, tgt.arc, tune.accordRange) : 0;
+
+  // 2. chanter : un appui lance un chant entier ; garder la touche enchaîne les chants
+  p.singCd = Math.max(0, p.singCd - dt);
+  p.singBuf = cmd.sing ? SING_BUF : Math.max(0, p.singBuf - dt);      // comme le dash : un appui un peu trop tôt n'est pas perdu
+  if (!p.singing && p.singCd <= EPS && !p.dashing && p.dashN <= 0 && (cmd.singHeld || p.singBuf > 0)) {
+    p.singing = true; p.singT = 0; p.singBuf = 0; g.n.songs++;
+    ev.push({ t: 'singStart', k: p.chant, acc: p.acc });
+  }
+  if (p.singing) {
+    const k = dt / tune.singTime;
+    p.singT += dt;
+    if (tgt && p.acc > 0) {
+      g.refus -= SING_GAIN * p.acc * k;                      // V5.5 : −20 pour un chant entier
+      if (!g.boss) {
+        tgt.calm += CALM_PER_SONG * p.acc * k;
+        if (tgt.calm >= 1) calmEmitter(g, tgt);
+      }
+    }
+    if (p.singT >= tune.singTime - 1e-9) {
+      p.singing = false; p.singT = 0; p.singCd = SING_CD;
+      if (tgt && p.acc > 0) p.hp = Math.min(HP_MAX, p.hp + SING_HEAL * p.acc);   // V5.5 : +4 PV
+      ev.push({ t: 'singDone', acc: p.acc });
+    }
+  }
+
+  // 3. déplacement et dash (un dash interrompt le chant : c'est la sortie de secours)
+  const fx = {};
+  stepPlayer(p, g.room, { x: cmd.mx, y: cmd.my }, cmd.dash, tune, dt, fx, p.singing ? tune.singSlow / 100 : 1);
+  if (fx.dash) { cancelSong(g); ev.push({ t: 'dash' }); }
+
+  // 4. frapper : tir de base visé sur la cible (sinon devant Marc)
+  p.shotCd = Math.max(0, p.shotCd - dt);
+  if ((cmd.strike || cmd.strikeHeld) && !p.singing && !p.dashing && p.shotCd <= EPS) {
+    let dx = p.fx, dy = p.fy;
+    const t2 = targetOf(g);
+    if (t2) { dx = t2.x - p.x; dy = t2.y - p.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; }
+    g.shots.push({ x: p.x, y: p.y, vx: dx * SHOT_SPEED, vy: dy * SHOT_SPEED });
+    p.shotCd = 1 / tune.strikeRate; g.n.strikes++;
+    ev.push({ t: 'shot' });
+  }
+  for (let i = g.shots.length - 1; i >= 0; i--) {
+    const s = g.shots[i];
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    let gone = s.x < 4 || s.x > W - 4 || s.y < 4 || s.y > H - 4 || solidAt(g.room, s.x, s.y);
+    if (!gone && g.boss) {
+      if (Math.abs(s.x - g.boss.x) < BOSS_HALF + SHOT_HALF && Math.abs(s.y - g.boss.y) < BOSS_HALF + SHOT_HALF) {
+        g.refus = clamp(g.refus + tune.strikeUp, 0, REFUS_MAX);   // V5.5 : « Tu frappes. Le Refus ne recule pas. Il s'épaissit. »
+        g.boss.flash = 0.1; g.n.hits++; gone = true;
+        ev.push({ t: 'hitBoss', x: s.x, y: s.y });
+      }
+    } else if (!gone) {
+      for (const e of g.em) {
+        if (e.state !== 'on') continue;
+        if (Math.abs(s.x - e.x) < EM_HALF + SHOT_HALF && Math.abs(s.y - e.y) < EM_HALF + SHOT_HALF) {
+          e.hp--; e.flash = 0.1; g.n.hits++; gone = true;
+          g.refus = clamp(g.refus + tune.strikeUp, 0, REFUS_MAX);
+          ev.push({ t: 'hitEm', x: s.x, y: s.y });
+          if (e.hp <= 0) killEmitter(g, e);
+          break;
+        }
+      }
+    }
+    if (gone) g.shots.splice(i, 1);
+  }
+
+  // 5. les adversaires tirent ; la pression suit la jauge (formule de la V5.5) et monte avec le temps passé dans la salle
+  const dif = difficulty(pressureNow(g), g.lvl, tune.ramp);
+  dif.rate *= tune.density;
+  if (p.singing) dif.rate *= tune.singHeat;                 // chanter attire les tirs : l'exposition est réelle
+  if (!tune.noFire) {                                       // noFire : interrupteur des tests (hors réglages) : plus aucun tir
+    if (g.sp) stepSpawner(g.sp, dif, tune.pattern, dt, g.proj);
+    for (const e of g.em) stepEmitter(e, dif, dt, p.x, p.y, g.proj);
+  }
+  stepProjectiles(g.proj, dt, g.room);
+
+  // 6. coups reçus : zone de contact 6 x 6 ; 2 PV ; 1,2 s d'invulnérabilité ; le dash esquive (réglable)
+  const safe = p.inv > 0 || (p.dashing && tune.dashInvuln);
+  if (!safe) {
+    for (let i = 0; i < g.proj.length; i++) {
+      const b = g.proj[i];
+      if (Math.abs(b.x - p.x) < HURT_HALF + b.w / 2 && Math.abs(b.y - p.y) < HURT_HALF + b.h / 2) {
+        g.proj.splice(i, 1);
+        p.hp -= HIT; p.inv = INVULN;
+        ev.push({ t: 'hurt' });
+        break;
+      }
+    }
+  }
+
+  // 7. fragments, salle résolue, sortie
+  for (const f of g.frag) {
+    if (!f.got && Math.hypot(f.x - p.x, f.y - p.y) < FRAG_R) { f.got = true; g.n.frags++; ev.push({ t: 'frag', x: f.x, y: f.y }); }
+  }
+  if (!g.boss && !g.resolved && g.em.length && g.em.every(e => e.state !== 'on')) {
+    g.resolved = true;
+    p.hp = Math.min(HP_MAX, p.hp + ROOM_HEAL);
+    ev.push({ t: 'resolved' });
+  }
+  if (g.room.exit && p.hp > 0 && inExit(g.room, p.x, p.y)) leaveRoom(g);
+
+  // 8. fin d'expédition : le Refus est apaisé (jamais tué), ou Marc tombe
+  g.refus = clamp(g.refus, 0, REFUS_MAX);
+  if (g.boss && g.refus <= 0 && p.hp > 0) {
+    g.over = 'won';
+    if (!g.arcs.includes(PHASE_ARC[0])) g.arcs.push(PHASE_ARC[0]);   // V5.5 : « Arcane 02 » est la récompense de zone
+    ev.push({ t: 'won' });
+  } else if (p.hp <= 0) {
+    p.hp = 0; g.over = 'dead';
+    ev.push({ t: 'dead' });
+  }
+}
+
+// ── src/progress.js ─────────────────────────────────────────────
+// Sauvegarde v2 (cps_save_v2) : ce qui reste d'une expédition à l'autre, et reprise de la v1.
+//  - cps_save_v1 (V5.x) : { s: progression des niveaux, u: arcanes ouverts } ; seuls les arcanes ouverts sont repris ;
+//  - cps_v6_best : ancien meilleur temps de la tranche étapes 1-2, repris comme « plus longue expédition ».
+// Fonctions sans écran : `store` = { get(clé) -> texte | null, set(clé, texte) }, donc testables sans navigateur.
+const SAVE_V2 = 'cps_save_v2';
+const SAVE_V1 = 'cps_save_v1';
+const OLD_BEST = 'cps_v6_best';
+
+function emptySave() {
+  return { v: 2, arcanes: [], fragments: 0, runs: 0, wins: 0, best: { time: 0, rooms: 0, win: 0 } };
+}
+
+const isArc = n => Number.isInteger(n) && n >= 1 && n <= 91;
+const nat = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
+const num = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v) * 10) / 10 : 0);
+
+function readJson(store, key) {
+  try { const raw = store.get(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+}
+
+function addArcs(save, list) {
+  if (!Array.isArray(list)) return;
+  for (const n of list) { if (isArc(n) && !save.arcanes.includes(n)) save.arcanes.push(n); }
+  save.arcanes.sort((a, b) => a - b);
+}
+
+function loadSave(store) {
+  const s = emptySave();
+  const v2 = readJson(store, SAVE_V2);
+  if (v2 && typeof v2 === 'object') {
+    addArcs(s, v2.arcanes);
+    s.fragments = nat(v2.fragments); s.runs = nat(v2.runs); s.wins = nat(v2.wins);
+    if (v2.best && typeof v2.best === 'object') {
+      s.best.time = num(v2.best.time); s.best.rooms = Math.min(5, nat(v2.best.rooms)); s.best.win = num(v2.best.win);
+    }
+  } else {
+    s.best.time = num(store.get(OLD_BEST));
+  }
+  s.ignoreV1 = !!(v2 && v2.ignoreV1);                        // posé par « effacer » : la v1 ne revient plus
+  const v1 = s.ignoreV1 ? null : readJson(store, SAVE_V1);
+  if (v1 && typeof v1 === 'object') addArcs(s, v1.u);        // les arcanes déjà ouverts dans la V5.x restent ouverts
+  return s;
+}
+
+// Efface tout ce qui vient de la V6 (la sauvegarde de la V5.x n'est pas touchée, mais n'est plus relue).
+function wipeSave(store) {
+  const s = emptySave();
+  s.ignoreV1 = true;
+  writeSave(store, s);
+  return s;
+}
+
+function writeSave(store, s) {
+  try { store.set(SAVE_V2, JSON.stringify(s)); } catch (e) { /* le jeu marche sans sauvegarde */ }
+}
+
+// Ajoute une expédition terminée à la sauvegarde. run : { time, rooms (salle atteinte, 1 à 5), arcs, frags, won }.
+// Renvoie ce qui est nouveau, pour l'écran de fin.
+function recordRun(s, run) {
+  const newArcs = (run.arcs || []).filter(n => isArc(n) && !s.arcanes.includes(n));
+  addArcs(s, run.arcs);
+  s.fragments += nat(run.frags); s.runs += 1;
+  const out = { newArcs, newBestTime: false, newBestRooms: false, newBestWin: false };
+  const t = num(run.time), rooms = Math.min(5, nat(run.rooms));
+  if (t > s.best.time) { s.best.time = t; out.newBestTime = s.runs > 1; }
+  if (rooms > s.best.rooms) { s.best.rooms = rooms; out.newBestRooms = s.runs > 1; }
+  if (run.won) {
+    s.wins += 1;
+    if (t > 0 && (s.best.win === 0 || t < s.best.win)) { s.best.win = t; out.newBestWin = true; }
+  }
+  return out;
+}
+
+// ── src/view.js ─────────────────────────────────────────────────
+// Ce qui se voit sans changer le jeu : secousses, flash, particules, textes qui flottent, messages.
+// Rien ici ne touche la simulation : on peut tout couper (secousses, flashs) sans changer une partie.
+// Le hasard d'ici (Math.random) ne sert qu'au dessin : il n'entre jamais dans la simulation, qui a sa propre graine.
+
+const MAX_PARTS = 220;
+
+function makeView() {
+  return { shake: 0, flash: 0, flashCol: '#ff3b1f', toasts: [], parts: [], floats: [], freeze: 0, endT: 0, seen: {} };
+}
+
+// Un message court au milieu de l'écran. Un même texte n'est jamais affiché deux fois en même temps ; trois messages au plus.
+function pushToast(v, s, col, life = 2.6) {
+  const same = v.toasts.find(o => o.s === s);
+  if (same) { same.t = Math.max(same.t, life); return; }
+  v.toasts.push({ s, col: col || '#ffcf30', t: life, life });
+  while (v.toasts.length > 3) v.toasts.shift();
+}
+
+// Un petit texte qui monte depuis un point du monde (« +3 », « −2 », « ARC 03 »).
+function floatText(v, x, y, s, col, life = 0.9) {
+  v.floats.push({ x, y, s, col, t: life, life });
+  if (v.floats.length > 24) v.floats.shift();
+}
+
+// Une gerbe de carrés : n particules, vitesse max `speed` px/s, durée `life` s, gravité `grav` px/s².
+function burst(v, x, y, col, n, speed = 70, life = 0.5, grav = 0) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = speed * (0.35 + Math.random() * 0.65);
+    v.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: life * (0.6 + Math.random() * 0.4), life, col, grav, sz: Math.random() < 0.3 ? 2 : 1 });
+  }
+  if (v.parts.length > MAX_PARTS) v.parts.splice(0, v.parts.length - MAX_PARTS);
+}
+
+// Les messages s'éteignent partout (menus compris) ; le reste ne bouge que pendant le jeu.
+function stepToasts(v, dt) {
+  for (let i = v.toasts.length - 1; i >= 0; i--) { v.toasts[i].t -= dt; if (v.toasts[i].t <= 0) v.toasts.splice(i, 1); }
+}
+
+function stepView(v, dt) {
+  v.shake = Math.max(0, v.shake - dt);
+  v.flash = Math.max(0, v.flash - dt);
+  stepToasts(v, dt);
+  for (let i = v.floats.length - 1; i >= 0; i--) {
+    const f = v.floats[i];
+    f.t -= dt; f.y -= 16 * dt;
+    if (f.t <= 0) v.floats.splice(i, 1);
+  }
+  for (let i = v.parts.length - 1; i >= 0; i--) {
+    const q = v.parts[i];
+    q.t -= dt;
+    if (q.t <= 0) { v.parts.splice(i, 1); continue; }
+    q.vy += q.grav * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+    q.vx *= 1 - Math.min(1, 2.2 * dt); q.vy *= 1 - Math.min(1, 2.2 * dt);
+  }
+}
+
 // ── src/render.js ───────────────────────────────────────────────
-// Dessin. Tout est en formes provisoires (rectangles de code, aucune image) dans la palette de la V5.5.
+// Dessin sur le canevas 384 x 216. Tout est en formes provisoires (rectangles de code, aucune image) dans la palette de la V5.5.
 // Les vrais sprites vus du dessus restent à dessiner : on ne les invente pas.
+//
+// Mise en page (tuiles de 8 px) : ligne 0 = mur du haut (titre de la salle) ; lignes 1 à 23 = le terrain ; lignes 24 à 26 = mur du bas, qui porte le HUD :
+//   à gauche   MARC (barre de PV) et DASH (recharge) ;
+//   au centre  les 5 chants : touche, numéro d'arcane, et une barre d'ACCORD avec la cible du moment ;
+//   à droite   la jauge du REFUS (cinq bandes de 20 : les cinq phases du Refus).
+
 
 
 
 const C = {
   floor: '#0d0a1a', grid: '#120d22', wall: '#241a38', wallHi: '#3b2c58', edge: '#000000',
-  ink: '#f4ead0', dim: '#8b86a0', red: '#ff3b1f', grn: '#4cd04c', gold: '#ffcf30', track: '#2a2140', bg: '#07060c',
+  ink: '#f4ead0', dim: '#8b86a0', red: '#ff3b1f', grn: '#4cd04c', gold: '#ffcf30', org: '#ff8c2b',
+  track: '#2a2140', bg: '#07060c', teal: '#1fd6c1', pink: '#ff7ac8', white: '#ffffff', calm: '#9fe8ff', shade: 'rgba(7,6,12,0.78)',
 };
 const FONT = "8px 'Press Start 2P', ui-monospace, Menlo, Consolas, monospace";
-const HUD_TOP = 26;      // les boutons PAUSE / RÉGLAGES (coin haut droit de l'écran) restent au-dessus de cette ligne, même sur téléphone
+// cases des chants (main.js s'en sert pour le clic de souris)
+const CELL_X0 = 98;
+const CELL_W = 36;
+const CELL_GAP = 2;
+const CELL_Y = 194;
+const CELL_H = 20;
+
+// Couleur d'un accord : vert = on est juste, or = ça passe, orange = à peine, gris = rien.
+function accColor(a) { return a >= 0.75 ? C.grn : a >= 0.4 ? C.gold : a > 0 ? C.org : C.dim; }
 
 function fmtTime(t) {
   const tt = Math.round(Math.max(0, t) * 10);
@@ -569,10 +1341,11 @@ function fmtTime(t) {
   return String(m).padStart(2, '0') + ':' + s.toFixed(1).padStart(4, '0');
 }
 
-// Sol, grille et murs ne changent pas : dessinés une fois.
-let layer = null;
+// Sol, grille et murs ne changent pas pendant une salle : dessinés une fois par salle.
+let layer = null, layerFor = null;
 function staticLayer(room) {
-  if (layer) return layer;
+  if (layer && layerFor === room) return layer;
+  layerFor = room;
   layer = document.createElement('canvas');
   layer.width = W; layer.height = H;
   const c = layer.getContext('2d');
@@ -594,24 +1367,105 @@ function staticLayer(room) {
   return layer;
 }
 
-function text(c, str, x, y, col, align) {
+function dText(c, str, x, y, col, align) {
   c.fillStyle = col; c.textAlign = align || 'left';
   c.fillText(str, Math.round(x), Math.round(y));
 }
 
-function bar(c, x, y, w, h, frac, col) {
+// Texte sur un bandeau sombre, centré en x et gardé dans l'écran : lisible par-dessus les tirs.
+function dLabel(c, str, cx, y, col) {
+  const w = str.length * 8 + 4;
+  const x = Math.max(2, Math.min(W - 2 - w, Math.round(cx - w / 2)));
+  c.fillStyle = C.shade; c.fillRect(x, Math.round(y) - 2, w, 11);
+  dText(c, str, x + 2, y, col);
+}
+
+function dBar(c, x, y, w, h, frac, col) {
   c.fillStyle = C.ink; c.fillRect(x - 1, y - 1, w + 2, h + 2);
   c.fillStyle = C.track; c.fillRect(x, y, w, h);
   c.fillStyle = col; c.fillRect(x, y, Math.round(w * Math.max(0, Math.min(1, frac))), h);
 }
 
-// Le Refus : losange rouge à cœur doré (forme provisoire).
-function drawShooter(c, now) {
+// Anneau en pixels : `frac` de tour à partir du haut, dans le sens des aiguilles.
+function ring(c, cx, cy, r, frac, col) {
+  const n = Math.max(12, Math.ceil(r * 6.2832 * 0.95));
+  const stop = Math.floor(n * Math.max(0, Math.min(1, frac)));
+  c.fillStyle = col;
+  for (let i = 0; i < stop; i++) {
+    const a = -Math.PI / 2 + i / n * Math.PI * 2;
+    c.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 1, 1);
+  }
+}
+
+// Ligne pointillée qui avance de `phase` px : le « faisceau » du chant.
+function dots(c, x0, y0, x1, y1, step, phase, col) {
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+  c.fillStyle = col;
+  for (let s = phase % step; s < L; s += step) c.fillRect(Math.round(x0 + dx / L * s), Math.round(y0 + dy / L * s), 1, 1);
+}
+
+function bracket(c, x, y, r, col) {
+  const L = 4;
+  c.fillStyle = col;
+  c.fillRect(x - r, y - r, L, 1); c.fillRect(x - r, y - r, 1, L);
+  c.fillRect(x + r - L, y - r, L, 1); c.fillRect(x + r - 1, y - r, 1, L);
+  c.fillRect(x - r, y + r - 1, L, 1); c.fillRect(x - r, y + r - L, 1, L);
+  c.fillRect(x + r - L, y + r - 1, L, 1); c.fillRect(x + r - 1, y + r - L, 1, L);
+}
+
+function arrowUp(c, cx, cy, col) {
+  c.fillStyle = col;
+  for (let k = 0; k < 4; k++) c.fillRect(cx - k, cy + k, k * 2 + 1, 1);
+  c.fillRect(cx - 1, cy + 4, 3, 3);
+}
+
+// Le Refus : losange rouge à cœur doré (forme provisoire). Il blanchit quand il est touché.
+function drawBoss(c, b, now) {
   const r = 9 + Math.round(Math.sin(now * 3) * 1.5);
-  const cx = Math.round(SHOOTER.x), cy = Math.round(SHOOTER.y);
-  c.fillStyle = C.red;
+  const cx = Math.round(b.x), cy = Math.round(b.y);
+  c.fillStyle = b.flash > 0 ? C.white : C.red;
   for (let k = -r; k <= r; k++) { const w = r - Math.abs(k); c.fillRect(cx - w, cy + k, w * 2 + 1, 1); }
   c.fillStyle = C.gold; c.fillRect(cx - 2, cy - 2, 4, 4);
+}
+
+// Les trois états d'un émetteur : en colère (carré ou octogone, couleur de ses tirs), apaisé (contour clair qui respire), détruit (débris gris).
+function drawEmitter(c, e, p, now) {
+  const x = Math.round(e.x), y = Math.round(e.y);
+  if (e.state === 'dead') {
+    c.fillStyle = '#4a4560';
+    c.fillRect(x - 5, y + 2, 3, 2); c.fillRect(x + 1, y - 3, 3, 3); c.fillRect(x - 2, y - 1, 2, 2); c.fillRect(x + 3, y + 3, 2, 2);
+    return;
+  }
+  if (e.state === 'calm') {
+    const r = 6 + Math.round(Math.sin(now * 2 + e.x));
+    c.fillStyle = C.calm;
+    c.fillRect(x - r, y - r, r * 2, 1); c.fillRect(x - r, y + r - 1, r * 2, 1);
+    c.fillRect(x - r, y - r, 1, r * 2); c.fillRect(x + r - 1, y - r, 1, r * 2);
+    c.fillStyle = C.bg; c.fillRect(x - 2, y - 2, 4, 4);
+    return;
+  }
+  const col = e.k === 'ligne' ? C.teal : C.pink;
+  const warn = (e.n > 0 || e.cd < 0.4) && ((now * 16) | 0) % 2 === 0;     // la salve part : le cœur clignote
+  c.fillStyle = e.flash > 0 ? C.white : C.ink;
+  if (e.k === 'ligne') c.fillRect(x - 7, y - 7, 14, 14);
+  else { c.fillRect(x - 5, y - 7, 10, 14); c.fillRect(x - 7, y - 5, 14, 10); }
+  c.fillStyle = C.bg;
+  if (e.k === 'ligne') c.fillRect(x - 6, y - 6, 12, 12);
+  else { c.fillRect(x - 4, y - 6, 8, 12); c.fillRect(x - 6, y - 4, 12, 8); }
+  c.fillStyle = e.flash > 0 || warn ? C.white : col; c.fillRect(x - 3, y - 3, 6, 6);
+  if (e.k === 'ligne') {                                                     // le point de visée : vers Marc
+    const dx = p.x - e.x, dy = p.y - e.y, l = Math.hypot(dx, dy) || 1;
+    c.fillStyle = col; c.fillRect(Math.round(x + dx / l * 10) - 1, Math.round(y + dy / l * 10) - 1, 2, 2);
+  } else {                                                                   // la couronne : 12 points qui tournent, ceux de la salve
+    c.fillStyle = warn ? C.white : col;
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2 + e.spin;
+      c.fillRect(Math.round(x + Math.cos(a) * 11), Math.round(y + Math.sin(a) * 11), 1, 1);
+    }
+  }
+  c.fillStyle = C.gold;                                                      // points de vie : on les voit baisser quand on frappe
+  for (let i = 0; i < e.hp && i < EM_HP; i++) c.fillRect(x - 4 + i * 3, y - 12, 2, 2);
+  if (e.calm > 0) ring(c, x, y, 12, e.calm, C.calm);                         // l'apaisement avance autour de lui
 }
 
 function drawProjectiles(c, list) {
@@ -626,78 +1480,224 @@ function drawProjectiles(c, list) {
   }
 }
 
+function drawShots(c, list) {
+  for (const s of list) {
+    const x = Math.round(s.x), y = Math.round(s.y), h = SHOT_HALF;
+    c.fillStyle = C.gold; c.fillRect(x - h, y - h, h * 2, h * 2);
+    c.fillStyle = C.white; c.fillRect(x - 1, y - 1, 2, 2);
+  }
+}
+
 // Marc : anneau de corps 10 x 10, carré doré 6 x 6 = zone qui reçoit les coups, point rouge = direction regardée.
-function drawPlayer(c, p, now) {
+function drawPlayer(c, p, now, rm) {
   for (let i = 0; i < p.trail.length; i++) {
     c.globalAlpha = 0.12 + 0.1 * i;
     c.fillStyle = C.gold;
     c.fillRect(Math.round(p.trail[i][0]) - 5, Math.round(p.trail[i][1]) - 5, 10, 10);
   }
   c.globalAlpha = 1;
-  if (p.inv > 0 && !p.dashing && ((now * 14) | 0) % 2 === 0) return;     // clignote après un coup
+  if (p.inv > 0 && !p.dashing) {                                              // coup reçu : il clignote (ou reste pâle si l'on a coupé les mouvements)
+    if (rm) c.globalAlpha = 0.5;
+    else if (((now * 14) | 0) % 2 === 0) return;
+  }
   const x = Math.round(p.x), y = Math.round(p.y);
   c.fillStyle = C.ink; c.fillRect(x - 5, y - 5, 10, 10);
   c.fillStyle = C.bg; c.fillRect(x - 4, y - 4, 8, 8);
   c.fillStyle = C.gold; c.fillRect(x - 3, y - 3, 6, 6);
-  c.fillStyle = C.red; c.fillRect(Math.round(x + p.fx * 7) - 1, Math.round(y + p.fy * 7) - 1, 2, 2);
+  if (p.singing) { c.fillStyle = C.bg; c.fillRect(x - 1, y, 2, 1 + (((now * 10) | 0) % 2)); }   // la bouche s'ouvre et se ferme
+  else { c.fillStyle = C.red; c.fillRect(Math.round(x + p.fx * 7) - 1, Math.round(y + p.fy * 7) - 1, 2, 2); }
+  c.globalAlpha = 1;
 }
 
-function drawHud(c, g) {
+// Le chant : un anneau se referme autour de Marc pendant la mélodie, un faisceau pointillé va vers la cible. Couleur = accord.
+function drawSong(c, g, now) {
+  const p = g.p;
+  if (!p.singing) return;
+  const col = accColor(p.acc), tgt = targetOf(g), x = Math.round(p.x), y = Math.round(p.y);
+  const prog = Math.min(1, p.singT / g.tune.singTime);
+  ring(c, x, y, 11, prog, col);
+  ring(c, x, y, 7 + ((now * 22) % 12), 1, 'rgba(244,234,208,0.25)');
+  if (tgt && p.acc > 0) dots(c, x, y, tgt.x, tgt.y, 6, now * 40, col);
+  dLabel(c, CHANTS[p.chant].name, p.x, p.y - 26, col);
+}
+
+function drawExit(c, room, resolved, now) {
+  const e = room.exit;
+  if (!e) return;
+  const cx = e.x + e.w / 2, by = resolved ? Math.round(Math.sin(now * 5) * 1.5) : 0;
+  arrowUp(c, Math.round(cx), 11 + by, resolved ? C.gold : C.dim);
+}
+
+function drawFragments(c, list, now) {
+  for (const f of list) {
+    if (f.got) continue;
+    const x = Math.round(f.x), y = Math.round(f.y + Math.sin(now * 3 + f.x) * 1.2);
+    c.fillStyle = C.gold;
+    for (let k = -3; k <= 3; k++) { const w = 3 - Math.abs(k); c.fillRect(x - w, y + k, w * 2 + 1, 1); }
+    c.fillStyle = C.white; c.fillRect(x, y - 1, 1, 2);
+  }
+}
+
+function drawParticles(c, v) {
+  for (const q of v.parts) {
+    c.globalAlpha = Math.max(0, Math.min(1, q.t / (q.life * 0.5)));
+    c.fillStyle = q.col;
+    c.fillRect(Math.round(q.x), Math.round(q.y), q.sz, q.sz);
+  }
+  c.globalAlpha = 1;
+  for (const f of v.floats) {
+    c.globalAlpha = Math.max(0, Math.min(1, f.t / (f.life * 0.5)));
+    c.fillStyle = C.shade; c.fillRect(Math.round(f.x - f.s.length * 4 - 1), Math.round(f.y - 2), f.s.length * 8 + 2, 10);
+    dText(c, f.s, f.x, f.y, f.col, 'center');
+  }
+  c.globalAlpha = 1;
+}
+
+// Cases des chants : touche, numéro d'arcane, barre d'accord avec la cible. La case choisie est cerclée d'or.
+function drawChants(c, g) {
+  const p = g.p, tgt = targetOf(g);
+  for (let i = 0; i < CHANTS.length; i++) {
+    const x = CELL_X0 + i * (CELL_W + CELL_GAP), y = CELL_Y, sel = i === p.chant;
+    const a = tgt ? accordOf(CHANTS[i].arc, tgt.arc, g.tune.accordRange) : 0;
+    c.fillStyle = sel ? C.gold : C.dim; c.fillRect(x, y, CELL_W, CELL_H);
+    c.fillStyle = C.bg; c.fillRect(x + (sel ? 2 : 1), y + (sel ? 2 : 1), CELL_W - (sel ? 4 : 2), CELL_H - (sel ? 4 : 2));
+    dText(c, String(i + 1), x + 5, y + 4, sel ? C.gold : C.ink);
+    dText(c, fmtArc(CHANTS[i].arc), x + 17, y + 4, sel ? C.ink : C.dim);
+    c.fillStyle = C.track; c.fillRect(x + 4, y + 13, CELL_W - 8, 3);
+    c.fillStyle = accColor(a); c.fillRect(x + 4, y + 13, Math.round((CELL_W - 8) * a), 3);
+    if (sel && p.singing) { c.fillStyle = C.white; c.fillRect(x + 4, y + 17, Math.round((CELL_W - 8) * Math.min(1, p.singT / g.tune.singTime)), 1); }
+  }
+}
+
+function drawHud(c, g, v, now) {
   c.font = FONT; c.textBaseline = 'top';
   const p = g.p, tune = g.tune;
-  text(c, 'MARC', 12, HUD_TOP, C.ink);
-  const hpf = p ? p.hp / HP_MAX : 1;
-  bar(c, 12, HUD_TOP + 11, 80, 6, hpf, hpf > 0.5 ? C.grn : hpf > 0.25 ? C.gold : C.red);
-  text(c, 'REFUS', W - 12, HUD_TOP, C.ink, 'right');
-  bar(c, W - 92, HUD_TOP + 11, 80, 6, tune.pressure / 100, C.red);
-  if (p) text(c, 'NIV ' + (g.sp.lv + 1), W - 12, HUD_TOP + 21, C.dim, 'right');
-  text(c, '711,67 HZ', SHOOTER.x, SHOOTER.y + 14, C.dim, 'center');
-  if (g.toast) text(c, g.toast.s, W / 2, 62, C.gold, 'center');
-  if (!p) return;
-  text(c, 'DASH', 12, H - 27, C.dim);
+  // mur du haut : où l'on est ; le niveau de montée et le temps finissent à x = 288 (les boutons PAUSE et RÉGLAGES de la page couvrent le coin droit)
+  const roomsN = g.rooms.length;
+  dText(c, g.boss ? 'REFUS · PHASE ' + (g.boss.phase + 1) + '/' + PHASES : g.room.name + '/' + roomsN + ' · FRAG ' + g.n.frags, 8, 1, C.ink);
+  dText(c, 'NIV ' + (g.lvl + 1) + ' · ' + fmtTime(g.t), 288, 1, C.dim, 'right');
+  // à gauche : PV et dash
+  const hpf = p.hp / HP_MAX;
+  const low = hpf <= 0.3 && !v.rm && ((now * 4) | 0) % 2 === 0;
+  dText(c, 'MARC', 6, 195, C.ink);
+  dBar(c, 41, 196, 48, 6, hpf, low ? C.ink : hpf > 0.5 ? C.grn : hpf > 0.25 ? C.gold : C.red);
+  dText(c, 'DASH', 6, 206, C.dim);
   const ready = p.dashCd <= 0;
-  bar(c, 12, H - 16, 44, 5, ready ? 1 : 1 - p.dashCd / Math.max(0.01, tune.dashRecharge), ready ? C.gold : C.dim);
-  text(c, 'MOTIF ' + (g.sp.pt + 1) + '/5 · ' + PATTERN_NAMES[g.sp.pt] + (tune.pattern ? ' (FIXE)' : ''), W / 2, H - 25, C.dim, 'center');
-  text(c, fmtTime(g.t), W - 12, H - 25, C.ink, 'right');
+  dBar(c, 41, 207, 48, 5, ready ? 1 : 1 - p.dashCd / Math.max(0.01, tune.dashRecharge), ready ? C.gold : C.dim);
+  // au centre : les chants
+  drawChants(c, g);
+  // à droite : le Refus
+  const refus = tune.pressure > 0 ? tune.pressure : g.refus;
+  dText(c, 'REFUS', 292, 195, C.ink);
+  dText(c, String(Math.round(refus)), 378, 195, tune.pressure > 0 ? C.org : C.gold, 'right');
+  dBar(c, 293, 207, 84, 5, refus / REFUS_MAX, C.red);
+  c.fillStyle = C.bg;
+  for (let k = 1; k < PHASES; k++) c.fillRect(293 + Math.round(84 * k / PHASES) - 1, 207, 1, 5);   // cinq bandes de 20 : cinq phases
+  if (g.boss) {                                                              // la bande où l'on est : un trait blanc sous la jauge
+    const ph = phaseOf(g.refus), x0 = 293 + Math.round(84 * (PHASES - 1 - ph) / PHASES), x1 = 293 + Math.round(84 * (PHASES - ph) / PHASES);
+    c.fillStyle = C.white; c.fillRect(x0, 213, x1 - x0, 2);
+  }
 }
 
-function render(c, g, now) {
+function drawToasts(c, v) {
+  c.font = FONT; c.textBaseline = 'top';
+  let y = 84;
+  for (const t of v.toasts) {
+    c.globalAlpha = Math.max(0, Math.min(1, t.t / 0.5));
+    dLabel(c, t.s, W / 2, y, t.col);
+    y += 13;
+  }
+  c.globalAlpha = 1;
+}
+
+function render(c, g, v, now) {
   c.imageSmoothingEnabled = false;
   c.fillStyle = C.bg; c.fillRect(0, 0, W, H);
-  const sh = g.shake > 0;
+  const sh = v.shake > 0 && !v.rm;
   const ox = sh ? ((Math.random() * 5) | 0) - 2 : 0, oy = sh ? ((Math.random() * 5) | 0) - 2 : 0;
   c.save();
   c.translate(ox, oy);
   c.drawImage(staticLayer(g.room), 0, 0);
-  drawShooter(c, now);
-  if (g.p) { drawProjectiles(c, g.proj); drawPlayer(c, g.p, now); }
+  drawExit(c, g.room, g.resolved, now);
+  drawFragments(c, g.frag, now);
+  for (const e of g.em) drawEmitter(c, e, g.p, now);
+  if (g.boss) drawBoss(c, g.boss, now);
+  drawShots(c, g.shots);
+  drawProjectiles(c, g.proj);
+  const tgt = targetOf(g);
+  if (tgt && !g.over) {
+    const a = accordOf(CHANTS[g.p.chant].arc, tgt.arc, g.tune.accordRange);
+    bracket(c, Math.round(tgt.x), Math.round(tgt.y), g.boss ? 13 : 10, accColor(a));
+    c.font = FONT; c.textBaseline = 'top';
+    dLabel(c, 'ARC ' + fmtArc(tgt.arc) + ' · ' + fmtHz(hzOf(tgt.arc)) + ' HZ', tgt.x, tgt.y + (g.boss ? 15 : 13), C.dim);
+  }
+  for (const e of g.em) {                                                     // les émetteurs qui ne sont pas la cible : leur numéro seulement
+    if (e.state === 'on' && e !== tgt) { c.font = FONT; c.textBaseline = 'top'; dText(c, fmtArc(e.arc), e.x, e.y + 10, C.dim, 'center'); }
+  }
+  drawSong(c, g, now);
+  drawPlayer(c, g.p, now, v.rm);
+  drawParticles(c, v);
   c.restore();
-  drawHud(c, g);
+  if (v.flash > 0 && !v.rm) { c.globalAlpha = Math.min(0.3, v.flash * 1.2); c.fillStyle = v.flashCol; c.fillRect(0, 0, W, PLAY_B); c.globalAlpha = 1; }
+  drawHud(c, g, v, now);
+  drawToasts(c, v);
 }
 
 // ── src/ui.js ───────────────────────────────────────────────────
 // Interface en DOM (menus, réglages) : lisible au clavier, au toucher et par lecteur d'écran. Le jeu, lui, est sur canevas.
 
+// ['#', titre] = un titre de groupe ; [clé, libellé, unité] = un réglage.
 const ROWS = [
+  ['#', 'MARC'],
   ['walk', 'VITESSE DE MARCHE', 'px/s'],
   ['dashSpeed', 'VITESSE DU DASH', 'px/s'],
   ['dashTime', 'DURÉE DU DASH', 's'],
   ['dashRecharge', 'RECHARGE DU DASH', 's'],
   ['dashInvuln', 'INVULNÉRABLE PENDANT LE DASH', ''],
+  ['#', 'FRAPPER ET CHANTER'],
+  ['strikeRate', 'TIRS PAR SECONDE', '/s'],
+  ['strikeUp', 'REFUS GAGNÉ PAR TIR TOUCHÉ', ''],
+  ['singTime', "DURÉE D'UN CHANT", 's'],
+  ['singSlow', "VITESSE PENDANT UN CHANT", '%'],
+  ['accordRange', "PORTÉE DE L'ACCORD (ARCANES)", ''],
+  ['#', 'LE REFUS'],
   ['pressure', 'PRESSION DU REFUS', ''],
-  ['pattern', 'MOTIF (0 = AUTO)', ''],
-  ['phase', "DURÉE D'UN MOTIF", 's'],
+  ['pattern', 'MOTIF', ''],
+  ['phase', "DURÉE D'UN NIVEAU DE MONTÉE", 's'],
   ['ramp', 'MONTÉE PAR NIVEAU', '%'],
+  ['density', 'DENSITÉ DES TIRS', 'x'],
+  ['singHeat', 'TIRS PENDANT UN CHANT', 'x'],
+  ['startGauge', 'JAUGE AU DÉPART', ''],
+  ['#', 'AIDES ET AFFICHAGE'],
+  ['autoChant', 'CHANT CHOISI PAR LE JEU', ''],
+  ['shake', 'SECOUSSES ET FLASHS', ''],
+  ['hitstop', 'ARRÊT SUR IMAGE (COUP REÇU)', 'ms'],
 ];
+
+const BOOLS = new Set(['dashInvuln', 'autoChant', 'shake']);       // cases à cocher
+const AUTO0 = new Set(['pressure', 'pattern']);                    // 0 veut dire « le jeu décide »
 
 const byId = id => document.getElementById(id);
 
 function setOverlay(id, on) { byId(id).classList.toggle('on', !!on); }
 
+// Valeur d'un réglage en texte (panneau et « COPIER LES VALEURS »).
+function tuneValue(key, unit, v) {
+  if (BOOLS.has(key)) return v ? 'OUI' : 'NON';
+  if (AUTO0.has(key) && !v) return 'AUTO';
+  return String(Math.round(v * 100) / 100).replace('.', ',') + (unit ? ' ' + unit : '');   // virgule décimale, comme les textes du jeu
+}
+
 function buildPanel(rows, ranges, tune, handlers) {
   const box = byId('rows');
   box.textContent = '';
   for (const [key, label] of rows) {
+    if (key === '#') {
+      const h = document.createElement('h3');
+      h.className = 'grp'; h.textContent = label;
+      box.append(h);
+      continue;
+    }
     const r = ranges[key];
     const row = document.createElement('div');
     row.className = 'row';
@@ -705,7 +1705,7 @@ function buildPanel(rows, ranges, tune, handlers) {
     lab.textContent = label; lab.htmlFor = 'rg_' + key;
     const inp = document.createElement('input');
     inp.id = 'rg_' + key;
-    if (key === 'dashInvuln') {
+    if (BOOLS.has(key)) {
       inp.type = 'checkbox';
       inp.onchange = () => handlers.change(key, inp.checked ? 1 : 0);
     } else {
@@ -722,16 +1722,11 @@ function buildPanel(rows, ranges, tune, handlers) {
 
 function syncPanel(rows, tune) {
   for (const [key, , unit] of rows) {
+    if (key === '#') continue;
     const i = byId('rg_' + key), o = byId('ou_' + key);
     if (!i || !o) continue;
-    if (key === 'dashInvuln') {
-      i.checked = !!tune[key];
-      o.textContent = tune[key] ? 'OUI' : 'NON';
-    } else {
-      i.value = tune[key];
-      const v = Math.round(tune[key] * 100) / 100;
-      o.textContent = key === 'pattern' ? (v ? String(v) : 'AUTO') : v + (unit ? ' ' + unit : '');
-    }
+    if (BOOLS.has(key)) i.checked = !!tune[key]; else i.value = tune[key];
+    o.textContent = tuneValue(key, unit, tune[key]);
   }
 }
 
@@ -746,8 +1741,11 @@ async function copyText(text) {
 }
 
 // ── src/main.js ─────────────────────────────────────────────────
-// Point d'entrée : scènes (début, jeu, pause, fin), boucle à pas fixe, réglages, branchement des modules.
-// Tranche jouable V6.0, étapes 1-2 : se déplacer, dasher, esquiver les motifs du Refus, mourir, recommencer.
+// Point d'entrée : scènes (début, jeu, parole, pause, fin), boucle à pas fixe, réglages, branchement des modules.
+// Tranche jouable V6.0, étapes 1 à 5 : 4 salles puis le Refus ; frapper monte la jauge, chanter la baisse.
+//   - la simulation vit dans game.js (sans écran, sans son) : ici on lit les commandes, on la fait avancer, on traduit ses évènements en sons et en effets ;
+//   - les textes du Hibou, du Refus et de la mort sont ceux de la V5.5, mot pour mot.
+
 
 
 
@@ -764,11 +1762,27 @@ const TEST = /[?&]test(=|&|$)/.test(qs);                    // ?test : expose wi
 const MANUAL = TEST && !/[?&]test=live/.test(qs);           // ?test : la simulation n'avance que par tick() ; ?test=live : temps réel
 const seedM = /[?&]seed=(\d+)/.exec(qs);
 const SEED = seedM ? Number(seedM[1]) : null;               // ?seed=N : même graine, même partie
-const LS_TUNE = 'cps_v6_tune', LS_BEST = 'cps_v6_best', LS_MUTE = 'cps_v6_mute';
+const roomM = /[?&]room=([1-5])/.exec(qs);
+const START_ROOM = roomM ? Number(roomM[1]) - 1 : 0;        // ?room=N : commencer à la salle N (5 = le Refus), pour essayer sans refaire le chemin
+const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const INSTANT = REDUCED || TEST;                            // paroles affichées d'un coup (mouvement réduit, tests)
+const LS_TUNE = 'cps_v6_tune2', LS_MUTE = 'cps_v6_mute';    // tune2 : les réglages de la tranche 1-2 n'ont plus le même sens
+const N_ROOMS = ROOMS.length;
+
+// Textes de la V5.5 (fonction boss), mot pour mot. Les lignes de butin qui n'ont pas d'objet dans cette tranche (lucidité, XP, plume) ne sont pas reprises.
+const BOSS_PAGES = [
+  "■ BOSS ACTIF DÉTECTÉ\nNOM : LE REFUS\nATK : élevée\nATTRACTION : aucune\nARCANE 02 · BETH, la maison\nFRÉQUENCE : 711,67 Hz\n\nL'air froid touche une peau neuve, et la peau refuse.\nIl ne charge pas. Il ne parle pas. Il refuse.",
+  "Tu peux frapper. Tu peux fuir.\nMais tu es un chantonnier, et les chantonniers ont une autre option.",
+];
+const WIN_PAGES = [
+  "Tu ne l'as pas battu.\nTu as chanté cinq souvenirs, et il a cessé de refuser.\nTu sors. Le monde existe.",
+  "Le Refus replie ses ailes. Il ne disparaît pas : il devient un passage.\n\nLOOT DE ZONE :\n— Arcane 02 : L'Air Froid sur la Peau Neuve",
+];
 
 // ── stockage local : jamais bloquant (navigation privée, stockage refusé…) ──
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* le jeu marche sans */ } }
+const store = { get: lsGet, set: lsSet };
 
 function clampTune(k, v) {
   const r = RANGES[k];
@@ -780,6 +1794,7 @@ function clampTune(k, v) {
 
 function loadTune() {
   const t = Object.assign({}, DEFAULTS);
+  if (REDUCED) t.shake = 0;                                  // mouvement réduit : pas de secousses tant que le joueur ne les rallume pas
   const raw = lsGet(LS_TUNE);
   if (raw) {
     try {
@@ -787,38 +1802,55 @@ function loadTune() {
       for (const k in DEFAULTS) { if (o && k in o) t[k] = clampTune(k, o[k]); }
     } catch (e) { /* réglages illisibles : valeurs d'origine */ }
   }
+  if (TEST) t.hitstop = 0;                                   // en test, un pas de simulation = un pas à l'écran
   return t;
 }
 
-const room = makeRoom(ROOMS[0]);
 const tune = loadTune();
-const g = {
-  room, p: null, proj: [], tune, t: 0, shake: 0, toast: null,
-  sp: makeSpawner(makeRng(1)), best: Number(lsGet(LS_BEST)) || 0,
-};
+const save = loadSave(store);
+const view = makeView();
+view.rm = REDUCED;
+let g = makeGame(tune, SEED !== null ? SEED : 1, ROOMS, START_ROOM);   // décor derrière le menu de départ
+g.evs.length = 0;
 const canvas = byId('game');
-const ctx = canvas.getContext('2d');
+const c2d = canvas.getContext('2d');
 setMuted(lsGet(LS_MUTE) === '1');
 
-let scene = 'start';        // start | play | pause | dead
+let scene = 'start';        // start | play | say | pause | dead | won
 let panelOpen = false;      // le panneau de réglages se pose par-dessus n'importe quelle scène
-let deadT = 0;              // temps passé sur l'écran de fin : un appui trop rapide ne relance pas la partie
+let deadT = 0;              // temps passé sur un écran de fin : un appui trop rapide ne relance pas la partie
+let last = null;            // résultat de la dernière expédition (pour les tests et les écrans de fin)
 
 function saveTune() { lsSet(LS_TUNE, JSON.stringify(tune)); }
+function announce(s) {                                      // lecteur d'écran : région polie ; chaque annonce est un nouvel élément, donc aucune n'écrase la précédente
+  const box = byId('live'), d = document.createElement('div');
+  d.textContent = s; box.append(d);
+  while (box.children.length > 4) box.firstElementChild.remove();
+}
+function toast(s, col, life) { pushToast(view, s, col, life); announce(s); }
 
 // ── scènes et couches d'interface ──
+function startText() {
+  if (!save.runs && !save.best.time) return 'ARCANES OUVERTS ' + save.arcanes.length + '/91';
+  return 'ARCANES OUVERTS ' + save.arcanes.length + '/91 · MEILLEURE EXPÉDITION : SALLE ' + Math.max(1, save.best.rooms) + '/' + N_ROOMS + ' · ' + fmtTime(save.best.time);
+}
+
 function syncUi() {
   document.body.dataset.scene = scene;
   setOverlay('ovStart', scene === 'start');
+  setOverlay('ovSay', scene === 'say');
   setOverlay('ovPause', scene === 'pause');
   setOverlay('ovDead', scene === 'dead');
+  setOverlay('ovWon', scene === 'won');
   setOverlay('panel', panelOpen);
+  if (scene === 'start') byId('startSave').textContent = startText();
   // Sur les menus, les touches de jeu redeviennent des touches normales (Espace active le bouton, les flèches règlent les curseurs).
-  setUiOnly(panelOpen || scene === 'start' || scene === 'pause');
+  setUiOnly(panelOpen || scene !== 'play');
 }
 
 function focusFor() {
-  const id = panelOpen ? 'btnClose' : scene === 'start' ? 'btnStart' : scene === 'pause' ? 'btnResume' : scene === 'dead' ? 'btnRestart' : null;
+  const ids = { start: 'btnStart', say: 'btnSayNext', pause: 'btnResume', dead: 'btnRestart', won: 'btnAgain' };
+  const id = panelOpen ? 'btnClose' : ids[scene];
   const el = id ? byId(id) : null;
   if (el) { try { el.focus({ preventScroll: true }); } catch (e) { /* sans focus : la souris marche */ } }
   else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
@@ -826,28 +1858,35 @@ function focusFor() {
 
 function setScene(s) { scene = s; syncUi(); focusFor(); }
 
-function startRun() {
-  const rng = makeRng(SEED !== null ? SEED : (Math.random() * 4294967296) >>> 0);
-  g.p = makePlayer(g.room);
-  g.proj.length = 0;
-  g.sp = makeSpawner(rng);
-  g.t = 0; g.shake = 0;
-  panelOpen = false;
-  clearEvents();
-  beep(330, 0.06);
-  setScene('play');
+// Un chant en cours ne survit pas à une interruption (pause, paroles) : on le coupe proprement.
+function dropSong() {
+  g.p.singing = false; g.p.singT = 0;
+  stopSong();
 }
 
-function pause() { if (scene === 'play') setScene('pause'); }
+function startRun() {
+  const seed = SEED !== null ? SEED : (Math.random() * 4294967296) >>> 0;
+  g = makeGame(tune, seed, ROOMS, START_ROOM);
+  view.seen = {}; view.shake = view.flash = 0; view.freeze = 0; view.endT = 0;
+  view.toasts.length = view.parts.length = view.floats.length = 0;
+  last = null; panelOpen = false; deadT = 0;
+  stopSong();
+  clearEvents();
+  setScene('play');
+  handleEvents();                                              // l'évènement « room » du départ : conseils, ou paroles du Refus si ?room=5
+}
+
+function pause() { if (scene === 'play') { dropSong(); setScene('pause'); } }
 function resume() { if (scene === 'pause' && !panelOpen) { clearEvents(); setScene('play'); } }
 
 function openPanel() {
   if (panelOpen) return;
-  if (scene === 'play') scene = 'pause';                    // le jeu s'arrête derrière le panneau
+  if (scene === 'play') { dropSong(); scene = 'pause'; }       // le jeu s'arrête derrière le panneau
   panelOpen = true;
   syncPanel(ROWS, tune);
   byId('copyMsg').textContent = '';
   byId('copybox').hidden = true;
+  byId('btnWipe').textContent = 'EFFACER LA SAUVEGARDE';
   syncUi(); focusFor();
 }
 
@@ -857,22 +1896,10 @@ function closePanel() {
   syncUi(); focusFor();
 }
 
-function die() {
-  const prev = g.best;
-  g.p.hp = 0;
-  if (g.t > prev) { g.best = g.t; lsSet(LS_BEST, String(g.best)); }
-  byId('deadStats').textContent = g.t > prev && prev > 0
-    ? 'NOUVEAU RECORD · ' + fmtTime(g.t)
-    : 'TEMPS ' + fmtTime(g.t) + ' · MEILLEUR ' + fmtTime(g.best);
-  deadT = 0;
-  beep(70, 0.5, 'sawtooth');
-  setScene('dead');
-}
-
 function toggleMute() {
   setMuted(!isMuted());
   lsSet(LS_MUTE, isMuted() ? '1' : '0');
-  g.toast = { s: isMuted() ? 'SON COUPÉ' : 'SON ACTIVÉ', t: 1.4 };
+  toast(isMuted() ? 'SON COUPÉ' : 'SON ACTIVÉ', '#ffcf30', 1.4);
 }
 
 function toggleFull() {
@@ -885,39 +1912,202 @@ function toggleFull() {
 function tuneText() {
   const lines = ['Cookus Pokus S · V6.0 · réglages du test · build ' + byId('build').textContent];
   for (const [k, label, unit] of ROWS) {
-    const v = k === 'dashInvuln' ? (tune[k] ? 'OUI' : 'NON') : k === 'pattern' && !tune[k] ? 'AUTO' : tune[k] + (unit ? ' ' + unit : '');
-    lines.push(label + ' : ' + v);
+    if (k === '#') { lines.push('— ' + label + ' —'); continue; }
+    lines.push(label + ' : ' + tuneValue(k, unit, tune[k]));
   }
   lines.push(JSON.stringify(tune));
   return lines.join('\n');
 }
 
-// ── un pas de simulation ──
-function step(dt) {
-  const p = g.p, fx = {};
-  while (take('strike')) { /* frapper et chanter arrivent aux étapes 3 et 4 */ }
-  while (take('sing')) { /* idem */ }
-  stepPlayer(p, g.room, move(), take('dash'), tune, dt, fx);
-  if (fx.dash) beep(440, 0.05);
-  stepSpawner(g.sp, tune, dt, g.proj);
-  stepProjectiles(g.proj, dt);
-  g.t += dt;
-  if (g.shake > 0) g.shake -= dt;
+// ── les paroles du Hibou (V5.5 : fonction say) : boîte en bas, texte machine à écrire, un appui passe à la suite ──
+let sayPages = [], sayI = 0, sayDone = null, sayIv = 0, sayTyping = false;
 
-  // V5.5 : zone de contact du joueur 6 x 6 ; 2 PV par coup ; 1,2 s d'invulnérabilité. Nouveau : le dash esquive (réglable).
-  const safe = p.inv > 0 || (p.dashing && tune.dashInvuln);
-  if (!safe) {
-    for (let i = 0; i < g.proj.length; i++) {
-      const b = g.proj[i];
-      if (Math.abs(b.x - p.x) < HURT_HALF + b.w / 2 && Math.abs(b.y - p.y) < HURT_HALF + b.h / 2) {
-        g.proj.splice(i, 1);
-        p.hp -= HIT; p.inv = INVULN; g.shake = 0.18;
-        beep(110, 0.16, 'sawtooth');
+function sayShow() {
+  clearInterval(sayIv);
+  const t = sayPages[sayI], el = byId('sayText');
+  byId('sayFull').textContent = t;
+  if (INSTANT) { el.textContent = t; sayTyping = false; return; }
+  let i = 0;
+  el.textContent = ''; sayTyping = true;
+  sayIv = setInterval(() => {
+    el.textContent = t.slice(0, ++i);
+    if (i % 3 === 0) beep(520, 0.02);
+    if (i >= t.length) { clearInterval(sayIv); sayTyping = false; }
+  }, 22);
+}
+
+function say(pages, done) {
+  dropSong();
+  sayPages = pages; sayI = 0; sayDone = done;
+  setScene('say');
+  sayShow();
+}
+
+function sayAdvance() {
+  if (scene !== 'say') return;
+  if (sayTyping) {                                             // un appui pendant la frappe : tout le texte d'un coup
+    clearInterval(sayIv); sayTyping = false;
+    byId('sayText').textContent = sayPages[sayI];
+    return;
+  }
+  if (sayI < sayPages.length - 1) { sayI++; sayShow(); focusFor(); return; }
+  clearInterval(sayIv);
+  const d = sayDone; sayDone = null;
+  if (d) d();
+}
+
+// ── ce que la simulation raconte : sons, effets, messages ──
+function arcName(n) { const a = ARCANES[n]; return a && a.t ? ' · ' + a.t : ''; }
+function fmtHeal(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
+
+function onRoom(e) {
+  stopSong();
+  view.parts.length = view.floats.length = 0;
+  if (e.boss) {
+    beep(110, 0.4, 'sawtooth');                                // V5.5 : le début du combat du Refus
+    say(BOSS_PAGES, () => { clearEvents(); setScene('play'); });
+    return;
+  }
+  beep(330, 0.06);
+  announce('SALLE ' + (e.i + 1) + ' SUR ' + N_ROOMS);
+  if (!view.seen.start && save.runs < 3) {                     // consignes de commande : au début de chaque expédition, pour les trois premières
+    view.seen.start = 1;
+    toast("CHANTE LE NUMÉRO LE PLUS PROCHE DE LA CIBLE", '#ffcf30', 6);
+    toast('LA BARRE VERTE MONTRE LE BON CHANT', '#4cd04c', 6);
+  }
+}
+
+function handleEvents() {
+  const evs = g.evs, p = g.p;
+  for (let i = 0; i < evs.length; i++) {
+    const e = evs[i];
+    switch (e.t) {
+      case 'room': onRoom(e); break;
+      case 'singStart': startSong(e.k, tune.singTime); break;
+      case 'singDone':
+        if (e.acc > 0) { notes([[880, 0], [1175, 0.08]]); floatText(view, p.x, p.y - 12, '+' + fmtHeal(SING_HEAL * e.acc) + ' PV', '#4cd04c'); }
+        else { beep(110, 0.1, 'sawtooth'); floatText(view, p.x, p.y - 12, 'SANS ACCORD', '#8b86a0'); }
         break;
-      }
+      case 'singCancel': stopSong(); break;
+      case 'dash': beep(440, 0.05); burst(view, p.x, p.y, '#ffcf30', 5, 60, 0.25); break;
+      case 'shot': beep(200, 0.05, 'sawtooth'); break;           // V5.5 : le bip d'ATTAQUER, raccourci pour le tir rapide
+      case 'hitBoss':
+        beep(130, 0.07, 'sawtooth');
+        burst(view, e.x, e.y, '#ff3b1f', 6, 70, 0.3);
+        floatText(view, e.x, e.y - 8, '+' + tune.strikeUp, '#ff3b1f');
+        if (!view.seen.hitBoss) { view.seen.hitBoss = 1; toast('Tu frappes. Le Refus ne recule pas.', '#ff7a5a'); toast("Il s'épaissit.", '#ff7a5a'); }
+        break;
+      case 'hitEm':
+        beep(150, 0.05, 'sawtooth');
+        burst(view, e.x, e.y, '#ffffff', 5, 60, 0.25);
+        floatText(view, e.x, e.y - 8, '+' + tune.strikeUp, '#ff3b1f');
+        if (!view.seen.hitEm) { view.seen.hitEm = 1; toast('FRAPPER FAIT MONTER LE REFUS', '#ff7a5a'); }
+        break;
+      case 'kill':
+        beep(90, 0.15, 'sawtooth');
+        burst(view, e.x, e.y, '#8b86a0', 14, 90, 0.5, 120);
+        if (!view.seen.kill) { view.seen.kill = 1; toast("DÉTRUIT : SON ARCANE RESTE FERMÉ", '#8b86a0'); }
+        break;
+      case 'calm':
+        notes([[660, 0], [880, 0.09], [1320, 0.18]]);
+        burst(view, e.x, e.y, '#9fe8ff', 18, 80, 0.7);
+        floatText(view, e.x, e.y - 14, 'ARC ' + fmtArc(e.arc), '#9fe8ff', 1.4);
+        toast('APAISÉ · ARCANE ' + fmtArc(e.arc) + ' OUVERT' + arcName(e.arc), '#9fe8ff');
+        break;
+      case 'hurt':
+        beep(110, 0.16, 'sawtooth');
+        burst(view, p.x, p.y, '#ff3b1f', 10, 90, 0.4);
+        floatText(view, p.x, p.y - 12, '-2', '#ff3b1f');
+        if (tune.shake) { view.shake = 0.18; view.flash = 0.25; view.flashCol = '#ff3b1f'; }
+        view.freeze = Math.round(tune.hitstop / (1000 * STEP));
+        break;
+      case 'frag':
+        beep(990, 0.08);
+        burst(view, e.x, e.y, '#ffcf30', 8, 50, 0.4);
+        floatText(view, e.x, e.y - 8, '+1', '#ffcf30');
+        break;
+      case 'resolved':
+        notes([[523, 0], [659, 0.09], [784, 0.18], [1047, 0.27]]);
+        toast('SALLE APAISÉE · +' + ROOM_HEAL + ' PV · SORTIE EN HAUT', '#4cd04c', 3.2);
+        break;
+      case 'flee':
+        beep(150, 0.2, 'sawtooth');                            // V5.5 : le bip de FUIR et son texte
+        toast('Tu ne peux pas fuir un refus.', '#ff7a5a');
+        toast('REFUS +' + FLEE_UP, '#ff7a5a');
+        if (tune.shake) view.shake = 0.2;
+        break;
+      case 'phase':
+        notes([[392, 0], [330, 0.08], [262, 0.16]], 'sawtooth');
+        toast('PHASE ' + (e.ph + 1) + '/' + PHASES + ' · ARC ' + fmtArc(e.arc) + ' · ' + fmtHz(hzOf(e.arc)) + ' HZ', '#ffcf30', 3);
+        if (tune.shake) view.shake = 0.15;
+        break;
+      case 'won':
+        stopSong();
+        notes([[523, 0], [659, 0.1], [784, 0.2], [1047, 0.3], [1319, 0.45]]);
+        burst(view, g.boss.x, g.boss.y, '#ffcf30', 40, 120, 1.1);
+        burst(view, g.boss.x, g.boss.y, '#ffffff', 24, 80, 1.1);
+        view.endT = 0;
+        break;
+      case 'dead':
+        stopSong();
+        beep(70, 0.5, 'sawtooth');                             // V5.5 : le bip de la mort
+        burst(view, p.x, p.y, '#ff3b1f', 30, 110, 0.9, 80);
+        burst(view, p.x, p.y, '#ffcf30', 16, 80, 0.9, 80);
+        if (tune.shake) { view.shake = 0.4; view.flash = 0.35; view.flashCol = '#ff3b1f'; }
+        view.endT = 0;
+        break;
+      default: break;
     }
   }
-  if (p.hp <= 0) die();
+  evs.length = 0;
+}
+
+// ── fin d'expédition : sauvegarde, puis l'écran de fin ──
+function arcLines(r) {
+  const lines = [];
+  if (r.newArcs.length) lines.push('ARCANES OUVERTS : ' + r.newArcs.map(n => fmtArc(n) + arcName(n)).join(' · '));
+  else lines.push(g.arcs.length ? 'AUCUN NOUVEL ARCANE' : 'AUCUN ARCANE OUVERT');
+  lines.push('TAROT : ' + save.arcanes.length + '/91');
+  return lines.join('\n');
+}
+
+function statLines(won, r) {
+  const n = g.n;
+  const head = (won ? 'LE REFUS APAISÉ' : 'SALLE ' + (g.ri + 1) + '/' + N_ROOMS) + ' · TEMPS ' + fmtTime(g.t)
+    + (won ? (r.newBestWin ? ' · NOUVEAU RECORD' : '') : (r.newBestTime || r.newBestRooms ? ' · NOUVEAU RECORD' : ''));
+  const more = 'APAISÉS ' + n.calmed + ' · DÉTRUITS ' + n.kills + ' · FRAGMENTS ' + n.frags + ' · CHANTS ' + n.songs;
+  return { head, more };
+}
+
+function finishRun() {
+  const won = g.over === 'won';
+  const r = recordRun(save, { time: g.t, rooms: g.ri + 1, arcs: g.arcs, frags: g.n.frags, won });
+  writeSave(store, save);
+  const s = statLines(won, r);
+  const who = won ? 'won' : 'dead';
+  byId(who + 'Stats').textContent = s.head;
+  byId(who + 'More').textContent = s.more;
+  byId(who + 'Arcs').textContent = arcLines(r);
+  last = { won, newArcs: r.newArcs.slice(), time: g.t, room: g.ri + 1, head: s.head, more: s.more };
+  deadT = 0;
+  if (won) say(WIN_PAGES, () => { deadT = 0; setScene('won'); });
+  else setScene('dead');
+}
+
+// ── un pas de simulation ──
+function step(dt) {
+  const mv = move(), before = g.p.chant;
+  stepGame(g, {
+    mx: mv.x, my: mv.y, dash: take('dash'),
+    strike: take('strike'), strikeHeld: held('strike'),
+    sing: take('sing'), singHeld: held('sing'),
+    pick: takePick(), cyc: takeCycle(),
+  }, dt);
+  handleEvents();
+  if (g.p.chant !== before && !tune.autoChant && !g.over) {
+    const k = g.p.chant;
+    toast('« ' + CHANTS[k].name + ' » · ARC ' + fmtArc(CHANTS[k].arc), '#f4ead0', 1.6);
+  }
 }
 
 function uiEvents() {
@@ -929,23 +2119,32 @@ function uiEvents() {
     else if (scene === 'play') pause();
     else if (scene === 'pause') resume();
   }
-  if (scene === 'dead') {
+  if (take('ok') && scene === 'say' && !panelOpen) sayAdvance();     // A de la manette passe les paroles
+  while (take('ok')) { /* seul le Hibou s'en sert */ }
+  if (scene === 'dead' || scene === 'won') {
     deadT += STEP;
     if (deadT < 0.7) { while (take('any')) { /* trop tôt : on jette */ } }
-    else if (take('any') && !panelOpen) startRun();         // n'importe quelle touche relance, comme en V5.5
+    else if (take('any') && !panelOpen) startRun();            // n'importe quelle touche relance, comme en V5.5
   } else {
-    while (take('any')) { /* seul l'écran de fin s'en sert */ }
+    while (take('any')) { /* seuls les écrans de fin s'en servent */ }
   }
 }
 
 function frameStep() {
   poll();
   uiEvents();
-  if (g.toast) { g.toast.t -= STEP; if (g.toast.t <= 0) g.toast = null; }
-  if (scene === 'play') step(STEP);
+  if (scene !== 'play') { stepToasts(view, STEP); return; }
+  if (view.freeze > 0) { view.freeze--; return; }              // arrêt sur image : tout se fige un instant quand Marc est touché
+  stepView(view, STEP);
+  if (g.over) {
+    view.endT += STEP;                                         // la mort ou la victoire se laisse voir avant l'écran de fin
+    if (view.endT >= (g.over === 'dead' ? 0.9 : 1.1)) finishRun();
+    return;
+  }
+  step(STEP);
 }
 
-function draw(now) { render(ctx, g, now); }
+function draw(now) { render(c2d, g, view, now); }
 
 // ── boucle : pas fixe de 1/60 s, dessin à chaque image ──
 let lastTs = 0, acc = 0;
@@ -954,7 +2153,7 @@ function loop(ts) {
   const now = ts / 1000;
   let dt = now - lastTs; lastTs = now;
   if (!(dt > 0)) dt = 0;
-  if (dt > 0.1) dt = 0.1;                                   // onglet réveillé : pas de rattrapage géant
+  if (dt > 0.1) dt = 0.1;                                      // onglet réveillé : pas de rattrapage géant
   if (!MANUAL) { acc += dt; while (acc >= STEP) { frameStep(); acc -= STEP; } }
   draw(now);
 }
@@ -962,30 +2161,57 @@ function loop(ts) {
 // Mise à l'échelle : pixels entiers de l'écran quand la perte reste faible (netteté), sinon plein cadre.
 function fit() {
   const dpr = window.devicePixelRatio || 1;
-  const s0 = Math.min(innerWidth * dpr / W, innerHeight * dpr / H);
+  const s0 = Math.min(innerWidth * dpr / 384, innerHeight * dpr / 216);
   const k = Math.floor(s0);
   const s = k >= 1 && k / s0 >= 0.88 ? k : s0;
-  canvas.style.width = (Math.floor(W * s) / dpr) + 'px';
-  canvas.style.height = (Math.floor(H * s) / dpr) + 'px';
+  canvas.style.width = (Math.floor(384 * s) / dpr) + 'px';
+  canvas.style.height = (Math.floor(216 * s) / dpr) + 'px';
+  // les boutons tactiles se posent juste au-dessus du HUD du canevas (qui n'est pas au bord de l'écran quand l'écran n'est pas en 16:9)
+  const r = canvas.getBoundingClientRect();
+  if (r.height) document.documentElement.style.setProperty('--hudb', Math.max(0, Math.round(innerHeight - (r.top + r.height * PLAY_B / 216) + 8)) + 'px');
+}
+
+// Quelle case de chant est sous le pointeur ? (-1 : aucune). Les coordonnées de l'écran sont ramenées au monde 384 x 216.
+function cellAt(e) {
+  const r = canvas.getBoundingClientRect();
+  if (!r.width || !r.height) return -1;
+  const x = (e.clientX - r.left) / r.width * 384, y = (e.clientY - r.top) / r.height * 216;
+  if (y < CELL_Y || y >= CELL_Y + CELL_H) return -1;
+  const k = Math.floor((x - CELL_X0) / (CELL_W + CELL_GAP));
+  if (k < 0 || k >= CHANTS.length) return -1;
+  const x0 = CELL_X0 + k * (CELL_W + CELL_GAP);
+  return x >= x0 && x < x0 + CELL_W ? k : -1;
 }
 
 function boot() {
   initInput();
-  bindTouch({ zone: byId('zone'), base: byId('stickBase'), thumb: byId('stickThumb'), dash: byId('btnDash') });
+  setClickFilter(e => cellAt(e) >= 0);                         // un clic sur une case de chant ne tire pas
+  bindTouch({ zone: byId('zone'), base: byId('stickBase'), thumb: byId('stickThumb'), dash: byId('btnDash'), strike: byId('btnStrike'), sing: byId('btnSing'), next: byId('btnNext') });
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches) document.documentElement.classList.add('touch');
 
   buildPanel(ROWS, RANGES, tune, {
     change: (k, v) => { tune[k] = clampTune(k, v); saveTune(); syncPanel(ROWS, tune); },
   });
   byId('btnStart').onclick = startRun;
-  byId('btnRestart').onclick = startRun;
+  byId('btnRestart').onclick = () => { if (scene === 'dead') startRun(); };
+  byId('btnAgain').onclick = () => { if (scene === 'won') startRun(); };
   byId('btnResume').onclick = resume;
   byId('btnSet2').onclick = openPanel;
   byId('btnClose').onclick = closePanel;
-  byId('btnReset').onclick = () => { Object.assign(tune, DEFAULTS); saveTune(); syncPanel(ROWS, tune); };
+  byId('ovSay').onclick = sayAdvance;                          // un clic n'importe où (le bouton compris) passe à la suite
+  byId('btnReset').onclick = () => { Object.assign(tune, DEFAULTS); if (REDUCED) tune.shake = 0; saveTune(); syncPanel(ROWS, tune); };
   byId('btnCopy').onclick = async () => {
     const ok = await copyText(tuneText());
     byId('copyMsg').textContent = ok ? 'COPIÉ.' : 'SÉLECTIONNE LE TEXTE CI-DESSOUS ET COPIE-LE.';
+  };
+  let wipeArm = -1e9;                                          // effacer demande deux clics rapprochés (le premier arme, le second dans les 3 s efface)
+  byId('btnWipe').onclick = e => {
+    const now = performance.now();
+    if (now - wipeArm > 3000) { wipeArm = now; e.currentTarget.textContent = 'SÛR ? CLIQUE ENCORE'; return; }
+    wipeArm = -1e9;
+    Object.assign(save, wipeSave(store));
+    e.currentTarget.textContent = 'SAUVEGARDE EFFACÉE';
+    syncUi();
   };
   byId('pauseBtn').onclick = e => {
     e.currentTarget.blur();
@@ -993,6 +2219,11 @@ function boot() {
     if (scene === 'play') pause(); else if (scene === 'pause') resume();
   };
   byId('gear').onclick = e => { e.currentTarget.blur(); if (panelOpen) closePanel(); else openPanel(); };
+  canvas.addEventListener('pointerdown', e => {                // clic de souris sur une case : choisit ce chant
+    if (e.pointerType !== 'mouse' || e.button !== 0 || scene !== 'play') return;
+    const k = cellAt(e);
+    if (k >= 0) pushPick(k);
+  });
 
   addEventListener('resize', fit);
   addEventListener('orientationchange', fit);
@@ -1005,15 +2236,24 @@ function boot() {
 }
 
 if (TEST) {
-  // Prises pour les tests automatiques (tests/t_e2.py). Absentes du jeu normal.
+  // Prises pour les tests automatiques (tests/). Absentes du jeu normal.
   window.__cps = {
     state() {
-      const p = g.p;
+      const p = g.p, tg = targetOf(g);
       return {
-        scene, panelOpen, t: g.t, best: g.best, muted: isMuted(), tune: Object.assign({}, tune),
-        hp: p ? p.hp : null, x: p ? p.x : null, y: p ? p.y : null, fx: p ? p.fx : null, fy: p ? p.fy : null,
-        dashCd: p ? p.dashCd : null, dashN: p ? p.dashN : null, dashing: p ? p.dashing : null, inv: p ? p.inv : null,
-        proj: g.proj.length, pt: g.sp.pt, rd: g.sp.rd, lv: g.sp.lv,
+        scene, panelOpen, muted: isMuted(), tune: Object.assign({}, tune), save: JSON.parse(JSON.stringify(save)), last,
+        t: g.t, room: g.ri, roomT: g.roomT, lvl: g.lvl, resolved: g.resolved, over: g.over, refus: g.refus,
+        phase: g.boss ? g.boss.phase : null, bossArc: g.boss ? g.boss.arc : null,
+        hp: p.hp, x: p.x, y: p.y, fx: p.fx, fy: p.fy, dashCd: p.dashCd, dashN: p.dashN, dashing: p.dashing, inv: p.inv,
+        chant: p.chant, singing: p.singing, singT: p.singT, acc: p.acc,
+        target: tg ? { arc: tg.arc, x: tg.x, y: tg.y } : null,
+        em: g.em.map(e => ({ k: e.k, x: e.x, y: e.y, arc: e.arc, state: e.state, calm: e.calm, hp: e.hp })),
+        frag: g.frag.map(f => ({ x: f.x, y: f.y, got: f.got })),
+        proj: g.proj.length, shots: g.shots.length, arcs: g.arcs.slice(), n: Object.assign({}, g.n),
+        pt: g.sp ? g.sp.pt : null, toasts: view.toasts.map(o => o.s), freeze: view.freeze, parts: view.parts.length,
+        say: scene === 'say' ? { i: sayI, n: sayPages.length, typing: sayTyping, text: sayPages[sayI] } : null,
+        exit: g.room.exit, shake: view.shake, flash: view.flash, endT: view.endT, rm: !!view.rm, sound: Object.assign({}, audioStats),
+        live: byId('live').lastElementChild ? byId('live').lastElementChild.textContent : '', liveAll: [...byId('live').children].map(e => e.textContent), ri: g.ri, seen: Object.assign({}, view.seen),
       };
     },
     projectiles() { return g.proj.map(b => ({ k: b.k, x: b.x, y: b.y, vx: b.vx, vy: b.vy, w: b.w, h: b.h })); },
@@ -1022,9 +2262,12 @@ if (TEST) {
     setTune(k, v) { tune[k] = clampTune(k, v); saveTune(); syncPanel(ROWS, tune); },
     setPlayer(x, y) { g.p.x = x; g.p.y = y; },
     setHp(v) { g.p.hp = v; },
+    setRefus(v) { g.refus = v; },
     addProj(b) { g.proj.push(Object.assign({ x: 0, y: 0, vx: 0, vy: 0, w: 6, h: 6, c: '#ffffff', k: 'test' }, b)); },
     clearProj() { g.proj.length = 0; },
-    seedSpawner(n) { g.sp.rng = makeRng(n); },
+    quiet(on) { tune.noFire = on ? 1 : 0; if (on) g.proj.length = 0; },     // plus aucun tir (les tests de déplacement n'ont pas à subir les ennemis)
+    sayAdvance,
+    wipe() { Object.assign(save, wipeSave(store)); },
   };
 }
 

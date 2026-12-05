@@ -7,3 +7,22 @@ __pycache__/
 node_modules/
 .DS_Store
 Thumbs.db
+# Les 91 textes d'arcanes (généré par outils/extraire_arcanes.py) : jamais dans le dépôt public
+data/arcanes.prive.js
+# Contenu extrait de la V5.x (images, sons, textes, vidéo) : personnel ; jamais dans le dépôt public sans décision de l'auteur.
+# Seuls les outils d'extraction et le README se versionnent.
+contenu/*
+!contenu/README.md
+!contenu/outils/
+# Moteurs : caches et sorties générés
+godot/.godot/
+godot/tests/out/
+unity/Library/
+unity/Temp/
+unity/Logs/
+unity/obj/
+unity/UserSettings/
+unity/Tests/**/bin/
+unity/Tests/**/obj/
+unity/Tests/**/bin/
+unity/Tests/**/obj/
