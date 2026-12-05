@@ -17,5 +17,10 @@ Le fichier HTML est lu comme une donnée (jamais exécuté). **Ce dossier n'est 
 | `textes/` | `chaines.json` (1 727 chaînes avec la fonction qui les contient), `html_statique.json` (textes de la page) ; `prive/TR.json` = les **91 arcanes** (jamais publiés) |
 | `MANIFEST.json` | chemin, taille, sha256, rôle et alias de chaque média |
 
-Médias absents du fichier source : `audio/2 Suns.mp3`, `Okus Pokus.mp3`, `Okus Pokus Opus.mp3`, `Gregorian Boss Fight.mp3` (`MUSURL`) : le jeu les cherche à côté du HTML ; ils n'ont pas été fournis.
+Musiques livrées à côté du HTML (`MUSURL`, dossier `audio/` du zip V5.12) : `2 Suns`, `Okus Pokus`, `Okus Pokus Opus`, `Gregorian Boss Fight`. Elles se passent à l'extracteur en 3ᵉ argument et sont inscrites au manifeste. Toujours absentes (référencées par `MUS`, jamais fournies) : `NES_qcpunkscene_net` (carte), `occult_cookus` (Tarot), `occult_pokus` (arcane).
 Voir `../PORTAGE.md` §4 pour rebâtir chaque système.
+
+
+## Quelle V5.12 est la référence ?
+Deux fichiers portent le nom V5.12 : `index.html` du zip (1ᵉʳ décembre) et `index_1.html` (reçu le 3 décembre). Comparaison faite hors images : `index_1` est le zip **plus** le ciel céleste et les particules du Pont (niveau 1), les carillons à la place des bips au Pont, et la musique du Pont = `2 Suns` (le zip pointe encore sur `lone_wolf`, une piste absente). Le reste est identique. **La référence de ce kit est `index_1.html`.**
+Commande complète : `python3 -I contenu/outils/extraire_v512.py index_1.html contenu dossier_des_mp3`.

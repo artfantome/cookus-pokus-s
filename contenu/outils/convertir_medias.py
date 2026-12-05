@@ -16,6 +16,7 @@ for dossier, _, fichiers in os.walk(os.path.join(out, 'medias')):
     for f in sorted(fichiers):
         p = os.path.join(dossier, f)
         base, ext = os.path.splitext(f)
+        base = base.replace(' ', '_')   # pas d'espace dans les noms destinés aux moteurs
         conv = os.path.join(out, 'medias_moteurs', os.path.basename(dossier))
         if ext in ('.webp', '.jpg'):
             os.makedirs(conv, exist_ok=True)

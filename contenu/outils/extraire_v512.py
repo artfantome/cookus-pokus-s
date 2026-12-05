@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extrait tout le contenu du jeu V5.x (fichier unique) vers des fichiers que Godot et Unity lisent directement.
 
-    python3 -I contenu/outils/extraire_v512.py  chemin/index_1.html  [dossier_sortie=contenu]
+    python3 -I contenu/outils/extraire_v512.py  chemin/index_1.html  [dossier_sortie=contenu]  [dossier_audio_mp3]
 
 Le fichier HTML est une DONNÉE : il n'est jamais exécuté. Les médias sont repérés dans le texte, les constantes et les chaînes sont lues
 par analyse syntaxique (acorn, sans évaluation). Écrit :
@@ -244,6 +244,14 @@ def main():
     json.dump(publiques, open(os.path.join(out, 'textes', 'chaines.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     tp = Textes(); tp.feed(re.sub(r'@@asset:[^@]+@@', '', reduit))
     json.dump(tp.out, open(os.path.join(out, 'textes', 'html_statique.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+
+    # 6 bis. musiques livrées à côté du HTML (MUSURL : audio/*.mp3), données en 3e argument : copiées telles quelles et inscrites au manifeste
+    if len(sys.argv) > 3:
+        for f in sorted(os.listdir(sys.argv[3])):
+            if f.lower().endswith('.mp3'):
+                octets = open(os.path.join(sys.argv[3], f), 'rb').read()
+                shutil.copyfile(os.path.join(sys.argv[3], f), os.path.join(out, 'medias', 'audio', f))
+                manifest.append({'chemin': 'medias/audio/' + f, 'octets': len(octets), 'sha256': hashlib.sha256(octets).hexdigest(), 'mime': 'audio/mpeg', 'role': 'musique externe (MUSURL)', 'alias': []})
 
     # 7. conversions pour les moteurs
     conv = subprocess.run([sys.executable, '-I', os.path.join(ICI, 'convertir_medias.py'), out], capture_output=True, text=True)

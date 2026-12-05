@@ -53,7 +53,7 @@ Les arcanes ouverts, les fragments, le nombre d'expéditions et les records rest
 - **Une utilité aux fragments et aux arcanes ouverts** : ils se comptent et se gardent, mais n'achètent ni ne débloquent rien encore.
 - **La variété du « roguelike »** : quatre salles écrites à la main, toujours dans le même ordre ; seuls les tirs et leurs rythmes changent d'une partie à l'autre (graine). Plus de salles = du contenu à dessiner.
 - **Les numéros d'arcane des émetteurs** (3, 48, 5, 79, 45, 6, 1, 47, 78) sont provisoires : choisis à un ou deux pas des cinq chants pour que chacun serve quelque part.
-- Les vrais sprites, la musique, le Tarot (écran des 91 arcanes), la fusion avec les médias de la V5.7.
+- Les vrais sprites, la musique des écrans carte/Tarot, le Tarot (écran des 91 arcanes). Les quatre MP3 du jeu narratif sont maintenant dans `contenu/`.
 
 ## Les 91 textes d'arcanes ne sont pas dans ce dépôt
 
