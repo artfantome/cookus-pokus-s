@@ -1,0 +1,76 @@
+COOKUS POKUS S — ArtFantôme
+Version 5.12 — 30 novembre 2026
+Une aventure pour les enfants qui ont grandi sans finir.
+
+CONTENU DU DOSSIER
+  index.html    le jeu (environ 16 Mo)
+  audio/        la musique des niveaux 02, 03, 04 et du combat : à garder à côté de index.html
+  LISEZMOI.txt  ce document
+
+LANCER LE JEU
+  Ouvrir index.html dans un navigateur récent (Chrome, Edge, Firefox, Safari), sur ordinateur ou mobile.
+  Aucun serveur ni connexion Internet n'est nécessaire : la vidéo d'intro, les images, la chanson thème
+  et les polices sont embarquées dans le fichier. Le jeu n'envoie aucune donnée et n'utilise aucun cookie.
+  Pour un hébergement web, envoyer index.html et le dossier audio ensemble.
+  Le son démarre après le premier clic ou la première touche (règle des navigateurs).
+
+COMMANDES (aussi dans le jeu, bouton « ? CONTRÔLES »)
+  Clavier : flèches pour bouger ; C ou Espace pour sauter ; X pour le dash ; Maj ou V pour grimper ;
+            Entrée, Z ou Espace pour avancer le texte (niveaux et combat) ; 1 2 3 pour choisir ;
+            Échap ou P pour la pause ; M pour le son ; F pour le plein écran.
+            Échap fait aussi RETOUR dans le Tarot et dans l'archive, et ferme l'aide.
+  Souris  : clic pour avancer ; clic sur le pad pour bouger, sauter, dash ; molette pour faire défiler la carte et le Tarot.
+            Au combat (le Refus), la souris ou le doigt sert à esquiver ; chanter reste la seule façon de le calmer.
+  Manette : A ou croix pour avancer et sauter ; B (rond) pour le dash ; X (carré) pour grimper ; Start pour commencer / pause.
+  Niveaux 02 à 04 : la progression d'accords se rejoue avec les touches 1 à 4, les flèches, la croix ou les boutons.
+
+PARCOURS
+  Niveau 01 Le Pont (plateforme) · 02 Rouge Rang · 03 Domaine de la Lune · Interlude « Celena Quest » (une seule fois,
+  hors carte) · 04 Le Mot avant les mots · Le Refus (combat) · Le Corridor des Cœurs brisés (apparaît après les niveaux
+  01 à 03) → Farming System → Épilogue → écran final. Le générique s'affiche quand tout est traversé ; il reste
+  accessible depuis la carte.
+
+CE QUI CHANGE PAR RAPPORT À LA 5.11 ET À LA V5.5 « FINITION »
+  Deux versions existaient en parallèle : la 5.11 avait tout le parcours (interlude, corridor, farming, épilogue,
+  générique, aucune sollicitation) mais pas les corrections d'affichage ; la V5.5 « finition » avait ces corrections
+  mais s'arrêtait avant la fin du jeu. La 5.12 réunit les deux.
+  Textes du canon : les passages de la bible (Rouge Rang, Domaine de la Lune, interlude Celena Quest, Corridor des
+  Cœurs brisés, Farming System, Épilogue, écran final) sont repris mot pour mot du PDF « CANON », accents rétablis.
+  La 5.11 en présentait des versions condensées (le Corridor, le Farming et l'épilogue en perdaient des phrases :
+  « Huit pixels. Coin gauche. », « Mais il ne pleure plus seul. », etc.). Deux coquilles du PDF sont corrigées :
+  « quelqu'on » devient « quelqu'un » et « Les donjon finaux » devient « Les donjons finaux ».
+  De la V5.5 : Entrée, Z et Espace font avancer le texte au combat ; les boutons du haut et l'aide se commandent au clavier ;
+  Échap = retour ; Tarot (toile à gauche, texte à droite) ; écrans au-dessus de la bande d'aide ; titre, boutons et
+  carte adaptés aux téléphones ; invite « Tournez votre téléphone » ; bouton PLEIN ÉCRAN masqué là où il ne marche pas.
+  Nouveau : la liste des cartes ne se laisse plus écraser (la troisième rangée, Le Refus et le Corridor, était coupée) ;
+  l'écran de la carte défile pour atteindre les boutons du bas.
+  Conservé de la 5.11 : aucune mécanique de relance (ni bouton pulsant, ni « TU ES REVENU », ni battement sonore).
+  Mode développeur : seulement par « #dev » à la fin de l'adresse.
+
+SAUVEGARDE
+  La progression est gardée dans le navigateur, sur l'appareil ; la salle du Pont aussi.
+  « RECOMMENCER » efface la progression (et l'interlude, le générique vu) ; les traces de l'archive ne sont pas effacées.
+
+ARCHIVE « QUE DE PASSAGE » INTÉGRÉE
+  Maquette locale : ce qu'on y écrit reste sur l'appareil. Seul le texte est conservé.
+
+VÉRIFIÉ (Chromium, fichier ouvert directement, aucune erreur JavaScript)
+  Chargement ; parcours Rouge Rang → Lune → interlude → Corridor → Farming → Épilogue → générique ; chaque ligne de texte
+  du canon comparée au PDF ; 7 tailles d'écran (1920×1080 à 320×568) sans bouton hors écran ; aide et Échap au clavier ;
+  Tarot (arcane avec toile et sans toile) ; sauvegarde, reprise et remise à zéro.
+  NON VÉRIFIÉ : Safari, Firefox, vrais téléphones et tablettes (toucher, orientation, barre d'adresse), manette ;
+  le jeu d'accords des niveaux 02 à 04, le combat et les salles du Pont n'ont pas été rejoués à la main dans cette
+  session (inchangés par rapport à la 5.11 et à la V5.5) ; la musique n'a pas été écoutée.
+
+DÉCISIONS D'AUTEUR RESTANTES
+  - « Chansonnier » (utilisé dans les textes des arcanes et l'écran de sélection) ou « Chantonnier » (page 2 du PDF).
+  - Titre de l'arcane 77.
+  - Musique du Pont, de la carte et du Tarot (silencieux pour l'instant). Le dossier « CPS audio 2 » (16 pistes,
+    320 kbps, ~10 Mo chacune) n'est pas intégré : il faudrait choisir les pistes et les compresser.
+  - Position de sauvegarde dans un niveau (on reprend depuis la carte, sauf le Pont).
+  - Toiles du Tarot : seuls les arcanes 1 à 28 en ont ; les arcanes 29 à 91 s'affichent en texte seul.
+
+CRÉDITS
+  Création : ArtFantôme — univers Bossarka Atelier // Secteur Sartigan.
+  Polices embarquées sous licence SIL Open Font License 1.1 : Press Start 2P (CodeMan38), Public Sans
+  (Public Sans Project Authors), Fraunces (Undercase Type), via Fontsource.
